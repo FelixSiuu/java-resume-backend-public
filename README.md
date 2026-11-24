@@ -2,9 +2,9 @@
 
 個人履歷／作品集後端 API，供管理後台與公開作品站使用。
 
-技術棧：Java 17、Spring Boot 3.5、MyBatis-Plus（`mybatis-plus-spring-boot3-starter`／無 JPA）、MySQL、Redis、Flyway、JWT（HttpOnly Cookie）+ XSRF、Spring Mail（SMTP 郵箱驗證／忘記密碼）。
+技術棧：Java 17、Spring Boot 3.5、MyBatis-Plus（`mybatis-plus-spring-boot3-starter`／無 JPA）、MySQL、Redis、Flyway、JWT（HttpOnly Cookie）+ XSRF、Spring Mail（SMTP 郵箱驗證／忘記密碼／刪除帳號確認碼）。
 
-版本：`2.3.1`
+版本：`2.4.0`
 
 ---
 
@@ -101,6 +101,7 @@ docker compose up -d
 | `POST` | `/auth/forgot-password` | 忘記密碼發信（body：`email`、`captcha`；免登入；60 秒冷卻） |
 | `POST` | `/auth/validate-reset-token` | 開頁校驗重設 token 是否仍有效（body：`{ "token" }`；免登入；不消耗 token） |
 | `POST` | `/auth/reset-password` | 重設密碼（body：`token`、`password`；免登入） |
+| `GET` | `/auth/delete-token` | 刪除帳號確認碼發信（需登入；已驗證郵箱；60 秒冷卻） |
 
 ### 帳戶 `/api/v1/account`（需登入）
 
@@ -109,7 +110,7 @@ docker compose up -d
 | `PUT` | `/account/change-password` | 修改密碼（需舊密碼；成功後撤銷 refresh 並清 Cookie） |
 | `PUT` | `/account/update-email` | 綁定／改綁／重寄驗證信 |
 | `GET` | `/account/email` | 查詢郵箱綁定狀態（`email`、`verified`、`nextStepMessage`） |
-| `DELETE` | `/account` | 軟刪帳戶（寬限期後排程硬刪；成功後清 Cookie／撤銷 refresh） |
+| `DELETE` | `/account` | 軟刪帳戶（body：`{ "code" }` 為信箱確認碼；成功後清 Cookie／撤銷 refresh／清用戶 Redis） |
 
 ### 需登入（Access Cookie）
 
@@ -145,7 +146,7 @@ docker compose up -d
 | 同 email + 未驗證 | 只重寄驗證信 |
 | 不同 email（含已驗證後改綁） | 覆蓋信箱、清空驗證狀態、寄新驗證信 |
 
-每次寄信前會作廢該用戶尚未使用的舊 **同 purpose** token。郵箱驗證／重設密碼 raw token 約 15 分鐘有效、單次使用；表 `email_token` 以 `purpose` 區分 `VERIFY`／`RESET`。
+每次寄信前會作廢該用戶尚未使用的舊 **同 purpose** token。郵箱驗證／重設密碼／刪除帳號 raw token 約 15 分鐘有效、單次使用；表 `email_token` 以 `purpose` 區分 `VERIFY`／`RESET`／`DELETE`。
 
 郵箱狀態請用 `GET /account/email` 查詢，勿只依賴登入當下的 `LoginVo`。
 
@@ -180,8 +181,8 @@ POST /auth/reset-password           { token, password }
 
 ### Token 與 `email_token`
 
-- 與郵箱驗證共用表 `email_token`，以 `purpose` 區分：`VERIFY`（驗證信）／`RESET`（重設密碼）。
-- Raw token 僅出現在郵件／前端 URL；庫內為 hash。約 **15 分鐘**有效、**單次使用**。
+- 共用表 `email_token`，以 `purpose` 區分：`VERIFY`（驗證信）／`RESET`（重設密碼）／`DELETE`（刪除帳號確認碼）。
+- Raw token 僅出現在郵件／前端；庫內為 hash。約 **15 分鐘**有效、**單次使用**。
 - 寄出新信前會作廢該用戶尚未使用的**同 purpose**舊 token。
 
 ### `POST /auth/forgot-password` 冷卻
@@ -199,7 +200,43 @@ POST /auth/reset-password           { token, password }
 | 端點 | `forgot-password` → `validate-reset-token` → `reset-password` | `PUT /account/change-password` |
 | 身分證明 | 信箱內一次性 `RESET` token | Access Cookie + 舊密碼 |
 | 登入態 | 不需要 | 需要 |
-| 成功後 | 撤銷 refresh、清 Cookie | 同左 |
+| 成功後 | 撤銷 refresh、清 Cookie（`invalidateSession`） | 同左 |
+
+---
+
+## 刪除帳號（Email 確認碼）
+
+已登入用戶刪帳需兩步：先向**已驗證郵箱**索取短確認碼，再帶碼呼叫軟刪。身分由 `purpose=DELETE` 的 token 證明，且必須綁定**當前** `user_id` 與**當前** `user.email`（換信箱後舊碼失效，需重新發碼）。
+
+### 前端流程
+
+```text
+GET  /auth/delete-token                 ← 需登入；寄 6 位字母數字確認碼
+        ↓ 郵件內確認碼
+DELETE /account                         { "code": "Ab12Cd" }
+```
+
+1. `GET /api/v1/auth/delete-token`（需 Access Cookie + XSRF；**不需** captcha）。
+2. 帳戶須已綁定且**已驗證**郵箱；否則分別回 `EMAIL_MISSING`／`EMAIL_NOT_VERIFIED`。
+3. 郵件正文為可輸入的短碼（約 **6** 位 `[A-Za-z0-9]`），**不是**前端連結；約 **15 分鐘**有效、單次使用。
+4. `DELETE /api/v1/account`：`{ "code" }`。後端校驗 `DELETE` token → `token.userId` 與 `token.email` 須等於當前用戶 → soft delete → 標記 token 已用 → 清除該用戶 resume 相關 Redis（含刪帳冷卻 key）→ `invalidateSession`（清 Cookie + 撤銷全部 refresh）。
+
+### `GET /auth/delete-token` 冷卻
+
+- 同一 `userId` **60 秒**內不可再次發碼（Redis key：`user:delete-token:{userId}`）。
+- 冷卻中：**HTTP 429**，`code: RATE_LIMITED`，`data.cd` 為剩餘秒數。
+- 成功：HTTP 200，`data.cd: 60`。
+
+### 與忘記密碼的差異
+
+| | 刪除帳號確認 | 忘記密碼 |
+|--|--------------|----------|
+| 端點 | `GET /auth/delete-token` → `DELETE /account` | `forgot-password` → `reset-password` |
+| 登入態 | 需要 | 不需要 |
+| Captcha | 否 | 是 |
+| 郵件形態 | 短確認碼（手輸） | 長 token 連結 |
+| 冷卻鍵 | `userId` | `email`（小寫） |
+| 換信箱 | 舊碼因 email 不符失效 | 依申請時的 email 寄送 |
 
 ---
 
@@ -218,12 +255,12 @@ POST /auth/reset-password           { token, password }
 
 | HTTP | 典型 `code` | 前端建議 |
 |------|-------------|---------|
-| **400** | `VALIDATION_FAILED`、`INVALID_CAPTCHA`、`INVALID_CREDENTIALS`、`INVALID_TOKEN`… | 留在當頁顯示 `message` |
+| **400** | `VALIDATION_FAILED`、`INVALID_CAPTCHA`、`INVALID_CREDENTIALS`、`INVALID_TOKEN`、`EMAIL_MISSING`、`EMAIL_NOT_VERIFIED`… | 留在當頁顯示 `message` |
 | **401** | `UNAUTHORIZED`、`INVALID_REFRESH_TOKEN` | 導回重新登入 |
 | **403** | `FORBIDDEN`、`INVALID_XSRF` | 導回重新登入 |
 | **404** | `USER_NOT_FOUND`、`RESOURCE_NOT_FOUND`、`PROJECT_*` | 依情境提示 |
 | **409** | `EMAIL_TAKEN`、`USERNAME_TAKEN`、`SLUG_TAKEN`、`DUPLICATE_KEY` | 提示衝突 |
-| **429** | `RATE_LIMITED` | 讀 `data.cd` 倒數（如忘記密碼） |
+| **429** | `RATE_LIMITED` | 讀 `data.cd` 倒數（忘記密碼／刪除帳號發碼） |
 | **500** | `INTERNAL_ERROR`、`CREATE_FAILED`… | 通用錯誤提示 |
 
 - 業務失敗由 `BusinessException` + `ErrorMap` 拋出，經 `GlobalExceptionHandler` 組成回應；可覆寫 `message`，少數情況帶 `data`（如 429 的 `CoolDownVo`）。
@@ -261,11 +298,12 @@ POST /auth/reset-password           { token, password }
 - `rememberMe: true`：refresh Cookie 設較長 `Max-Age`；絕對過期時間 `expires_at` 在登入時寫死。
 - `rememberMe: false`：refresh Cookie **不設 Max-Age**（瀏覽器 session）；DB 仍有較短的 `expires_at`。關掉瀏覽器後通常無法再 refresh。
 - Access 過期後，前端呼叫 `POST /api/v1/auth/refresh`：校驗未撤銷且未超過 `expires_at`，再輪替 refresh 並下發新的 access／xsrf。`expires_at` **不會**因 refresh 而延長。
-- 登出、改密、**重設密碼**、刪除帳戶會撤銷 refresh（若適用）並清除相關 Cookie。
+- 登出會撤銷**當前** refresh（若有）並清 Cookie。
+- 改密、**重設密碼**、刪除帳戶會呼叫 `invalidateSession`：清 Cookie，並撤銷該用戶**全部** refresh。
 
 ### 帳戶軟刪
 
-`DELETE /account` 為軟刪（改寫 username、清空 email，設 `deleted_at`）。約 **30 天**寬限期後由排程硬刪關聯資料（外鍵 CASCADE）。
+`DELETE /account`（需有效刪除確認碼）為軟刪：改寫 username、清空 email、設 `deleted_at`，並清除該用戶 resume 快取與刪帳發碼冷卻。約 **30 天**寬限期後由排程硬刪關聯資料（外鍵 CASCADE）。
 
 ### CORS
 
