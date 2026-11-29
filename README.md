@@ -4,7 +4,7 @@
 
 技術棧：Java 17、Spring Boot 3.5、MyBatis-Plus（`mybatis-plus-spring-boot3-starter`／無 JPA）、MySQL、Redis、Flyway、JWT（HttpOnly Cookie）+ XSRF、Spring Mail（SMTP 郵箱驗證／忘記密碼／刪除帳號確認碼）、Alibaba Cloud OSS（頭像物件儲存，`alibabacloud-oss-v2`）、Spring Boot Actuator（獨立管理埠）。
 
-版本：`2.4.2`
+版本：`2.4.3`
 
 ---
 
