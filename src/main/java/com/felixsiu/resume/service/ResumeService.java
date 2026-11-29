@@ -60,7 +60,7 @@ public class ResumeService {
 				ContactVo contact = contactService.getContact(userId).getData();
 				Map<String, Boolean> publicMap = contact.getPublicMap();
 				Map<String, String> socialLinks = contact.getSocialLinks();
-				Optional<Avatar> avatarOpt = avatarService.getAvatar(userId);
+				String avatarDataUrl = avatarService.getAvatarBase(userId);
 				
 				// 2. 放入 Model (對應模板中的變數名稱)
 				model.addAttribute("aboutList", aboutList);
@@ -70,8 +70,6 @@ public class ResumeService {
 				model.addAttribute("contact", contact);
 				model.addAttribute("publicMap", publicMap);
 				model.addAttribute("socialLinks", socialLinks);
-				
-				String avatarDataUrl = avatarOpt.map(a -> "data:" + a.getContentType() + ";base64," + Base64.getEncoder().encodeToString(a.getImageData())).orElse(null);
 				model.addAttribute("avatarDataUrl", avatarDataUrl);
 				
 				// 3. 返回模板名稱 (對應 resume-pdf.html)
@@ -87,7 +85,7 @@ public class ResumeService {
 				ContactVo contact = contactService.getContact(userId).getData();
 				Map<String, Boolean> publicMap = contact.getPublicMap();
 				Map<String, String> socialLinks = contact.getSocialLinks();
-				Optional<Avatar> avatarOpt = avatarService.getAvatar(userId);
+				String avatarDataUrl = avatarService.getAvatarBase(userId);
 				
 				// 2. 使用 Thymeleaf 渲染 HTML
 				Context context = new Context();
@@ -98,8 +96,6 @@ public class ResumeService {
 				context.setVariable("contact", contact);
 				context.setVariable("publicMap", publicMap);
 				context.setVariable("socialLinks", socialLinks);
-				
-				String avatarDataUrl = avatarOpt.map(a -> "data:" + a.getContentType() + ";base64," + Base64.getEncoder().encodeToString(a.getImageData())).orElse(null);
 				context.setVariable("avatarDataUrl", avatarDataUrl);
 				
 				String html = templateEngine.process("resume-pdf", context);

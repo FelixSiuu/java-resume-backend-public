@@ -1,44 +1,86 @@
 package com.felixsiu.resume.service;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.felixsiu.resume.exception.BusinessException;
 import com.felixsiu.resume.model.ErrorMap;
 import com.felixsiu.resume.model.entity.Avatar;
+import com.felixsiu.resume.model.vo.AvatarVo;
 import com.felixsiu.resume.model.vo.BaseVo;
-import com.felixsiu.resume.repository.AvatarMapper;
+import com.felixsiu.resume.service.avatar.AvatarBaseService;
+import com.felixsiu.resume.service.oss.OssStorageService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.util.Optional;
+import java.util.Base64;
 import java.util.Set;
 
 @Slf4j
 @Service
 public class AvatarService {
-		
 		@Autowired
-		private AvatarMapper avatarMapper;
+		private AvatarBaseService avatarBaseService;
+		@Autowired
+		private OssStorageService ossStorageService;
+		@Value("${spring.profiles.active}")
+		private String activeProfile;
 		
-		private static final Set<String> ALLOWED_TYPES = Set.of("image/jpeg", "image/png");
+		private static final Set<String> ALLOWED_TYPES = Set.of("image/jpg", "image/jpeg", "image/png");
 		private static final long MAX_SIZE = 2 * 1024 * 1024; // 2MB
 		
+		
 		/**
-		 * 獲取頭像
+		 * get avatar url (for front end)
+		 *
+		 * @param userId user id
+		 * @return AvatarVo
 		 */
-		public Optional<Avatar> getAvatar(String userId) {
-				LambdaQueryWrapper<Avatar> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-				lambdaQueryWrapper.eq(Avatar::getUserId, userId);
+		public BaseVo<AvatarVo> getAvatarUrl(String userId) {
+				Avatar avatar = avatarBaseService.getAvatarByUserId(userId);
 				
-				Avatar avatar = avatarMapper.selectOne(lambdaQueryWrapper);
+				if (avatar == null) {
+						throw new BusinessException(ErrorMap.RESOURCE_NOT_FOUND);
+				}
 				
-				return Optional.ofNullable(avatar);
+				String url = ossStorageService.toPublicUrl(avatar.getImagePath());
+				
+				AvatarVo avatarVo = new AvatarVo();
+				avatarVo.setUrl(url);
+				
+				return BaseVo.success(avatarVo);
 		}
 		
 		/**
-		 * 上傳頭像
+		 * get image base64 data for PDF
+		 *
+		 * @param userId user id
+		 * @return base64 image
+		 */
+		public String getAvatarBase(String userId) {
+				Avatar avatar = avatarBaseService.getAvatarByUserId(userId);
+				if (avatar == null) {
+						return null;
+				}
+				
+				try {
+						byte[] imageData = ossStorageService.download(avatar.getImagePath());
+						return "data:" + avatar.getContentType() + ";base64," + Base64.getEncoder().encodeToString(imageData);
+				} catch (Exception e) {
+						log.error("Failed to download avatar for PDF, userId={}", userId, e);
+						return null;
+				}
+		}
+		
+		/**
+		 * upload file to OSS, update DB
+		 *
+		 * @param userId user id
+		 * @param file   MultipartFile
+		 * @return void
+		 * @throws IOException MultipartFile getBytes
 		 */
 		public BaseVo<Void> upload(String userId, MultipartFile file) throws IOException {
 				if (file.getSize() > MAX_SIZE) {
@@ -50,25 +92,35 @@ public class AvatarService {
 						throw new BusinessException(ErrorMap.UNSUPPORTED_IMAGE_TYPE);
 				}
 				
-				Avatar avatar = new Avatar();
-				avatar.setUserId(userId);
-				avatar.setContentType(contentType);
-				avatar.setFileSize((int) file.getSize());
-				avatar.setImageData(file.getBytes());
+				Avatar existing = avatarBaseService.getAvatarByUserId(userId);
+				Integer fileSize = (int) file.getSize();
+				byte[] fileData = file.getBytes();
+				String fileType = contentType.split("/")[1];
+				String key = buildAvatarObjectKey(userId, fileType);
 				
-				Optional<Avatar> existing = getAvatar(userId);
-				if (existing.isPresent()) {
-						// 重複上傳(覆蓋)
-						avatar.setId(existing.get().getId());
-						int res = avatarMapper.updateById(avatar);
-						if (res == 0) {
-								throw new BusinessException(ErrorMap.UPDATE_FAILED);
+				try {
+						ossStorageService.upload(key, fileData, contentType);
+				} catch (Exception e) {
+						throw new BusinessException(ErrorMap.INTERNAL_ERROR);
+				}
+				
+				boolean insertRowSuccess = avatarBaseService.insertAvatar(userId, contentType, fileSize, null, key);
+				if (!insertRowSuccess) {
+						throw new BusinessException(ErrorMap.CREATE_FAILED);
+				}
+				
+				if (existing != null) {
+						String existingImagePath = existing.getImagePath();
+						
+						boolean deleteRowSuccess = avatarBaseService.deleteAvatarByUserIdAndImagePath(userId, existingImagePath);
+						if (!deleteRowSuccess) {
+								log.error("Failed to delete avatar row after upload");
 						}
-				} else {
-						// 新上傳
-						int res = avatarMapper.insert(avatar);
-						if (res == 0) {
-								throw new BusinessException(ErrorMap.CREATE_FAILED);
+						
+						try {
+								ossStorageService.deleteObject(existingImagePath);
+						} catch (Exception e) {
+								log.error("Failed to delete OSS object for update action,  userId={}", userId, e);
 						}
 				}
 				
@@ -76,19 +128,42 @@ public class AvatarService {
 		}
 		
 		/**
-		 * 刪除頭像
+		 * delete OSS object & DB row
+		 *
+		 * @param userId user id
+		 * @return void
 		 */
-		public BaseVo<Void> delete(String userId) throws RuntimeException {
+		public BaseVo<Void> delete(String userId) {
 				
-				LambdaQueryWrapper<Avatar> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-				lambdaQueryWrapper.eq(Avatar::getUserId, userId);
-				
-				int res = avatarMapper.delete(lambdaQueryWrapper);
-				
-				if (res == 0) {
+				Avatar existing = avatarBaseService.getAvatarByUserId(userId);
+				if (existing == null) {
 						throw new BusinessException(ErrorMap.RESOURCE_NOT_FOUND);
 				}
 				
+				boolean deleteRowSuccess = avatarBaseService.deleteAvatarByUserIdAndImagePath(userId, existing.getImagePath());
+				if (!deleteRowSuccess) {
+						throw new BusinessException(ErrorMap.DELETE_FAILED);
+				}
+				
+				try {
+						ossStorageService.deleteObject(existing.getImagePath());
+				} catch (Exception e) {
+						log.error("Failed to delete OSS object, userId={}", userId, e);
+				}
+				
 				return BaseVo.success(null);
+		}
+		
+		/**
+		 * 新上傳 key：{@code {spring.profiles.active}/avatars/{userId}/{millis}.{ext}}。
+		 * DB 存完整 path，舊無前綴物件不受影響。
+		 */
+		private String buildAvatarObjectKey(String userId, String fileType) {
+				String relative = "avatars/" + userId + "/" + System.currentTimeMillis() + "." + fileType;
+				if (!StringUtils.hasText(activeProfile)) {
+						return relative;
+				}
+				String prefix = activeProfile.split(",")[0].trim();
+				return prefix.isEmpty() ? relative : prefix + "/" + relative;
 		}
 }

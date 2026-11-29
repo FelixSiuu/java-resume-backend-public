@@ -2,9 +2,9 @@
 
 個人履歷／作品集後端 API，供管理後台與公開作品站使用。
 
-技術棧：Java 17、Spring Boot 3.5、MyBatis-Plus（`mybatis-plus-spring-boot3-starter`／無 JPA）、MySQL、Redis、Flyway、JWT（HttpOnly Cookie）+ XSRF、Spring Mail（SMTP 郵箱驗證／忘記密碼／刪除帳號確認碼）。
+技術棧：Java 17、Spring Boot 3.5、MyBatis-Plus（`mybatis-plus-spring-boot3-starter`／無 JPA）、MySQL、Redis、Flyway、JWT（HttpOnly Cookie）+ XSRF、Spring Mail（SMTP 郵箱驗證／忘記密碼／刪除帳號確認碼）、Alibaba Cloud OSS（頭像物件儲存，`alibabacloud-oss-v2`）、Spring Boot Actuator（獨立管理埠）。
 
-版本：`2.4.0`
+版本：`2.4.2`
 
 ---
 
@@ -25,7 +25,7 @@
 cp .env.example .env
 ```
 
-依需要修改 `.env`（至少確認 `SPRING_JWT_SECRET` 長度 ≥ 32，並填好郵件相關變數）。
+依需要修改 `.env`（至少確認 `SPRING_JWT_SECRET` 長度 ≥ 32，並填好郵件與 OSS 相關變數）。
 
 2. 啟動依賴服務：
 
@@ -44,9 +44,28 @@ docker compose up -d
 4. 驗證：
 
 - Swagger UI（僅 dev）：http://localhost:8080/swagger-ui.html
+- Actuator（獨立埠，預設 `8081`）：http://localhost:8081/actuator/health
 - 或呼叫公開介面，例如：`GET /api/v1/public/{username}/about`
 
 資料庫 schema 由 Flyway 在啟動時自動遷移（`src/main/resources/db/migration`）。
+
+---
+
+## Spring Boot Actuator
+
+用於運維監控與探針，與業務 API（`8080`）分開，預設走管理埠 **`8081`**（可用環境變數 `MANAGEMENT_SERVER_PORT` 覆蓋）。業務埠不會暴露 `/actuator`。
+
+常見用途：
+
+| 路徑 | 說明 |
+|------|------|
+| `/actuator/health` | 整體健康狀態 |
+| `/actuator/health/liveness` | 存活探針（進程是否還活著） |
+| `/actuator/health/readiness` | 就緒探針（能否接流量；prod 會一併檢查 DB／Redis） |
+| `/actuator/info` | 應用資訊（含 Maven `build-info` 產生的 jar 版本） |
+
+- **dev**：可多開 `metrics`、`env` 等方便本機除錯。
+- **prod**：僅暴露必要 endpoint（如 `health`、`info`），health 不回傳細節；管理埠應限內網或 health-check 來源。
 
 ---
 
@@ -67,11 +86,17 @@ docker compose up -d
 | `SPRING_MAIL_PASSWORD` | SMTP 密碼／App Password |
 | `SPRING_MAIL_FROM` | 信件 From（建議與登入帳號一致） |
 | `APP_FRONTEND_BASE_URL` | 前端基底網址（驗證信／重設密碼連結用，如 `https://web-profolio-admin.vercel.app`） |
+| `MANAGEMENT_SERVER_PORT` | Actuator 管理埠（預設 `8081`） |
+| `OSS_REGION` | OSS 地域（如 `cn-hongkong`） |
+| `OSS_BUCKET` | 桶名稱 |
+| `OSS_ENDPOINT` | **公網** endpoint 主機名（無 `https://`；用於拼公開圖片 URL，如 `oss-cn-hongkong.aliyuncs.com`） |
+| `OSS_ENDPOINT_INTERNAL` | **內網** endpoint（prod 同地域 ECS 上傳／下載／刪除用） |
+| `OSS_ACCESS_KEY` / `OSS_ACCESS_SECRET` | RAM 存取金鑰（建議最小權限，勿用主帳號） |
 
 環境設定檔：
 
-- 開發：`src/main/resources/application-dev.yaml`（預設 active）
-- 正式：`src/main/resources/application-prod.yaml`（例如 `java -jar … --spring.profiles.active=prod`）
+- 開發：`src/main/resources/application-dev.yaml`（預設 active；OSS Client 走公網 `OSS_ENDPOINT`）
+- 正式：`src/main/resources/application-prod.yaml`（例如 `java -jar … --spring.profiles.active=prod`；OSS Client 走 `OSS_ENDPOINT_INTERNAL`）
 
 開發環境 Cookie／TTL 相關（`jwt.cookie`）摘要：
 
@@ -80,7 +105,7 @@ docker compose up -d
 - `XSRF_TOKEN`：CSRF 雙 Cookie 比對用
 - CORS 允許來源：`http://localhost:3000`、`http://localhost:5173`（見 `app.cors.allowed-origins`）
 
-正式環境請在 `application-prod.yaml` 對齊 cookie 名稱、TTL，並將 CORS 設為實際前端網域；API 需走 **HTTPS**（`Secure` Cookie）。郵件與 `APP_FRONTEND_BASE_URL` 亦須在正式環境設定。
+正式環境請在 `application-prod.yaml` 對齊 cookie 名稱、TTL，並將 CORS 設為實際前端網域；API 需走 **HTTPS**（`Secure` Cookie）。郵件、`APP_FRONTEND_BASE_URL` 與 OSS 變數亦須設定。prod 時 ECS 與桶須**同地域**，內網 endpoint 才可用；公開 URL 仍依公網 `OSS_ENDPOINT` 拼接。
 
 ---
 
@@ -127,6 +152,59 @@ docker compose up -d
 | `/api/v1/public/{username}/**` | 依使用者名稱讀取公開履歷資料 |
 
 前端請求需帶 Cookie 時請使用 `credentials: 'include'`（或 axios `withCredentials: true`）。
+
+---
+
+## 頭像與 Alibaba Cloud OSS
+
+頭像二進位改存 **OSS**；資料庫 `avatar` 表存相對路徑 `image_path`（以及 `content_type`、`file_size` 等中繼資料），**不再**把新上傳寫入 `image_data` BLOB。僅有舊 BLOB、`image_path` 為空的列視為無頭像，需用戶重傳。
+
+物件 key 約定（**僅新上傳**）：`{spring.profiles.active}/avatars/{userId}/{millis}.{jpg|jpeg|png}`  
+例如 `dev/avatars/...`、`prod/avatars/...`。DB 存完整 path；舊資料無前綴仍可依既有 path 讀取／刪除，不做遷移。
+
+公開 URL 由後端拼接：
+
+`https://{OSS_BUCKET}.{OSS_ENDPOINT}/{image_path}`
+
+### 介面
+
+| 方法 | 路徑 | 說明 |
+|------|------|------|
+| `GET` | `/api/v1/myInfo/avatar` | 需登入；回 `BaseVo`，`data.url` 為完整圖片 URL |
+| `POST` | `/api/v1/myInfo/avatar` | 需登入；`multipart/form-data`，欄位名 `avatar` |
+| `DELETE` | `/api/v1/myInfo/avatar` | 需登入；刪 DB row 後再刪 OSS 物件 |
+| `GET` | `/api/v1/public/{username}/avatar` | 公開；同樣回 `BaseVo`＋`data.url`（**破壞性變更**：不再回傳圖片 binary） |
+
+上傳校驗：僅 `image/jpeg`、`image/jpg`、`image/png`；最大 **2MB**（與 `spring.servlet.multipart` 一致）。
+
+### 行為摘要
+
+- **首次上傳**：OSS `putObject` → insert 新 row（`image_path`；`image_data` 不寫）。
+- **重新上傳**：先 put 新物件並 insert 新 row，再依舊 `image_path` 刪舊 row 與舊 OSS 物件；清舊失敗只打 log，主流程仍以新圖為準。
+- **刪除**：先刪 DB，再刪 OSS；OSS 刪失敗只 log，接口仍可 success（接受短暫殘留物件）。
+- **履歷預覽／PDF**：後端依 `image_path` 用 SDK 下載後嵌 `data:` base64；無頭像或下載失敗回 `null`（不中斷履歷）。
+
+成功 GET 範例：
+
+```json
+{
+  "isSuccess": true,
+  "code": "OK",
+  "message": "success!",
+  "data": {
+    "url": "https://your-bucket.oss-cn-hongkong.aliyuncs.com/dev/avatars/{userId}/{millis}.jpeg"
+  }
+}
+```
+
+前端請以 `data.url` 作為 `<img src>`；勿再把 GET avatar 當 binary 圖檔解析。
+
+### 上線注意（OSS）
+
+- 桶需允許**公網讀取**（或 CDN），否則瀏覽器無法直接開 `data.url`。
+- RAM 金鑰至少具備該桶 Put／Get／Delete 等所需權限。
+- `spring.profiles.active=prod` 時 Client 使用內網 endpoint；ECS 與桶須同地域。
+- `OSS_ENDPOINT` 僅填主機名，勿含 `https://`，且須為**公網** endpoint（拼 URL 用）；勿把內網 host 寫進公開 URL。
 
 ---
 

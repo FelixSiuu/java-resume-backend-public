@@ -3,3 +3,11 @@ spring:
     active: dev #  本地開發時寫 dev。上線時只要在雲端執行：java -jar xxx.jar --spring.profiles.active=prod
   config:
     import: optional:file:.env[.properties]
+
+# Actuator 走獨立埠，業務埠 (8080) 不會暴露 /actuator
+management:
+  server:
+    port: ${MANAGEMENT_SERVER_PORT:8081}
+  endpoints:
+    web:
+      base-path: /actuator

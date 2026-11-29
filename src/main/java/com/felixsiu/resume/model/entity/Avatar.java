@@ -14,6 +14,7 @@ public class Avatar {
 		private String contentType;
 		private Integer fileSize;
 		private byte[] imageData; // BLOB -> byte[]
+		private String imagePath;
 		@TableField(updateStrategy = FieldStrategy.NEVER, insertStrategy = FieldStrategy.NEVER)
 		private LocalDateTime createTime;
 		@TableField(updateStrategy = FieldStrategy.NEVER, insertStrategy = FieldStrategy.NEVER)

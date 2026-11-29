@@ -1,6 +1,5 @@
 package com.felixsiu.resume.controller;
 
-import com.felixsiu.resume.model.entity.Avatar;
 import com.felixsiu.resume.model.vo.*;
 import com.felixsiu.resume.service.*;
 import io.swagger.v3.oas.annotations.Operation;
@@ -8,15 +7,12 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.InputStreamResource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * 公開的個人資料接口
@@ -114,21 +110,12 @@ public class MyInfoPublicController {
 		 */
 		@GetMapping("/{username}/avatar")
 		@Operation(summary = "透過用戶名獲取頭像")
-		public ResponseEntity<byte[]> avatar(
+		public BaseVo<AvatarVo> getAvatar(
 						@Parameter(description = "username 用戶名")
 						@PathVariable String username
 		) {
 				String userId = authService.getUserId(username);
-				Optional<Avatar> avatarOpt = avatarService.getAvatar(userId);
-				
-				if (avatarOpt.isPresent()) {
-						return ResponseEntity.ok()
-										.contentType(MediaType.parseMediaType(avatarOpt.get().getContentType()))
-										.header(HttpHeaders.CACHE_CONTROL, "max-age=86400")
-										.body(avatarOpt.get().getImageData());
-				}
-				
-				return ResponseEntity.notFound().build();
+				return avatarService.getAvatarUrl(userId);
 		}
 		
 		/**

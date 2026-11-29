@@ -72,6 +72,18 @@ springdoc:
     tags-sorter: alpha
     try-it-out-enabled: true
     display-request-duration: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,env
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+    env:
+      show-values: always
 jwt:
   secret: ${SPRING_JWT_SECRET}
   cookie:
@@ -92,3 +104,10 @@ app:
   mail:
     from: ${SPRING_MAIL_FROM}
     frontend-base-url: ${APP_FRONTEND_BASE_URL}
+  oss:
+    region: ${OSS_REGION}
+    bucket: ${OSS_BUCKET}
+    endpoint: ${OSS_ENDPOINT}
+    endpoint-internal: ${OSS_ENDPOINT_INTERNAL}
+    access-key: ${OSS_ACCESS_KEY}
+    access-secret: ${OSS_ACCESS_SECRET}

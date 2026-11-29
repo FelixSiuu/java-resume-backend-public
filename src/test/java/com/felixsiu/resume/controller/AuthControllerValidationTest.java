@@ -50,11 +50,12 @@ class AuthControllerValidationTest {
 		}
 		
 		@Test
-		void register_blankUsername_returnsNotBlankMessage() throws Exception {
+		void register_nullUsername_returnsNotBlankMessage() throws Exception {
+				// 用 null 而非 ""：空字串會同時觸發 @NotBlank 與 @Pattern，handler 只回第一個 FieldError
 				mockMvc.perform(post("/api/v1/auth/register")
 												.contentType(MediaType.APPLICATION_JSON)
 												.content("""
-																{"username":"","password":"Password1","email":"a@b.com"}
+																{"username":null,"password":"Password1","email":"a@b.com"}
 																"""))
 								.andExpect(status().isBadRequest())
 								.andExpect(jsonPath("$.isSuccess").value(false))
