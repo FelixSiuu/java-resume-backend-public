@@ -26,6 +26,10 @@ public class CacheKeys {
 				return PREFIX + "contact:" + userId;
 		}
 		
+		public static String contactPublic(String userId) {
+				return PREFIX + "contact-public:" + userId;
+		}
+		
 		public static String projects(String userId) {
 				return PREFIX + "projects:" + userId;
 		}
@@ -48,6 +52,7 @@ public class CacheKeys {
 								skills(userId),
 								experience(userId),
 								contact(userId),
+								contactPublic(userId),
 								projects(userId),
 								deleteToken(userId)
 				);

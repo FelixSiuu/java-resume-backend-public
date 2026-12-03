@@ -14,6 +14,7 @@ public class ProjectVo {
 		private String summary;
 		private List<String> stacks;
 		private Boolean featured;
+		private ProjectImageVo heroImage;
 		private LocalDateTime createTime;
 		private LocalDateTime updateTime;
 }

@@ -41,8 +41,8 @@ spring:
     connect-retries: 3
   servlet:
     multipart:
-      max-file-size: 2MB
-      max-request-size: 2MB
+      max-file-size: 5MB
+      max-request-size: 5MB
   mail:
     host: ${SPRING_MAIL_HOST}           # SMTP伺服器地址
     port: ${SPRING_MAIL_PORT:587}       # SMTP伺服器端口
@@ -108,3 +108,5 @@ app:
     endpoint-internal: ${OSS_ENDPOINT_INTERNAL}
     access-key: ${OSS_ACCESS_KEY}
     access-secret: ${OSS_ACCESS_SECRET}
+  tinify:
+    api-key: ${TINIFY_API_KEY}

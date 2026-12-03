@@ -97,12 +97,12 @@ public class MyInfoPublicController {
 		 */
 		@GetMapping("/{username}/contact")
 		@Operation(summary = "透過用戶名獲取聯繫方式")
-		public BaseVo<ContactVo> contact(
+		public BaseVo<ContactPublicVo> contact(
 						@Parameter(description = "username 用戶名")
 						@PathVariable String username
 		) {
 				String userId = authService.getUserId(username);
-				return contactService.getContact(userId);
+				return contactService.getContactForPublicApi(userId);
 		}
 		
 		/**

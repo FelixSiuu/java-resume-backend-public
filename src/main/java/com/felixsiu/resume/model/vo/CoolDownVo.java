@@ -5,4 +5,5 @@ import lombok.Data;
 @Data
 public class CoolDownVo {
 		private long cd;
+		private String email;
 }

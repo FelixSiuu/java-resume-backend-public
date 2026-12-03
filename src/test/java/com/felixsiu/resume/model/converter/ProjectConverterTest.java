@@ -6,6 +6,7 @@ import com.felixsiu.resume.model.entity.Project;
 import com.felixsiu.resume.model.entity.ProjectDetail;
 import com.felixsiu.resume.model.entity.ProjectStack;
 import com.felixsiu.resume.model.vo.ProjectDetailVo;
+import com.felixsiu.resume.model.vo.ProjectImageVo;
 import com.felixsiu.resume.model.vo.ProjectVo;
 import org.junit.jupiter.api.Test;
 
@@ -124,8 +125,11 @@ class ProjectConverterTest {
 				String userId = "user-1";
 				Project project = createProjectEntity(1, userId, "slug-1", 10, "name", "value", "summary", true);
 				List<String> projectStackVoList = List.of("stack1");
+				ProjectImageVo hero = new ProjectImageVo();
+				hero.setUrl("https://example.com/hero.jpg");
+				hero.setCaption("hero caption");
 				
-				ProjectVo projectVo = converter.convertProjectVo(project, projectStackVoList);
+				ProjectVo projectVo = converter.convertProjectVo(project, projectStackVoList, hero);
 				
 				assertThat(projectVo.getSlug()).isEqualTo("slug-1");
 				assertThat(projectVo.getSortOrder()).isEqualTo(10);
@@ -134,6 +138,7 @@ class ProjectConverterTest {
 				assertThat(projectVo.getSummary()).isEqualTo("summary");
 				assertThat(projectVo.getFeatured()).isTrue();
 				assertThat(projectVo.getStacks()).hasSize(1);
+				assertThat(projectVo.getHeroImage()).isSameAs(hero);
 		}
 		
 		@Test
@@ -171,8 +176,11 @@ class ProjectConverterTest {
 				);
 				
 				List<String> stackVoList = converter.convertStackVo(projectStacks);
+				ProjectImageVo hero = new ProjectImageVo();
+				hero.setUrl("https://example.com/full.jpg");
+				hero.setCaption("detail caption");
 				
-				ProjectDetailVo vo = converter.convertProjectDetailVo(project, projectDetail, stackVoList);
+				ProjectDetailVo vo = converter.convertProjectDetailVo(project, projectDetail, stackVoList, hero);
 				
 				assertThat(vo.getSlug()).isEqualTo("slug-3");
 				assertThat(vo.getName()).isEqualTo("name 3");
@@ -187,5 +195,6 @@ class ProjectConverterTest {
 				assertThat(vo.getImpact()).isEqualTo("impact 3");
 				assertThat(vo.getLiveUrl()).isEqualTo("https://live");
 				assertThat(vo.getRepoUrl()).isEqualTo("https://repo");
+				assertThat(vo.getHeroImage()).isSameAs(hero);
 		}
 }

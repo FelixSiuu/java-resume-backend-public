@@ -547,7 +547,11 @@ public class AuthService {
 				myRedisTemplate.set(cacheKey, "1", CACHE_TTL, CACHE_TTL_UNIT);
 				
 				CoolDownVo coolDownVo = new CoolDownVo();
+				
+				String maskedEmail = EmailUtil.mask(user.getEmail());
+				
 				coolDownVo.setCd(60);
+				coolDownVo.setEmail(maskedEmail);
 				
 				return BaseVo.success(coolDownVo, "If this email is registered and verified, we have sent a confirmation code to your email.");
 		}

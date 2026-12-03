@@ -5,6 +5,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.felixsiu.resume.model.dto.ContactDto;
 import com.felixsiu.resume.model.entity.Contact;
 import com.felixsiu.resume.model.vo.BaseVo;
+import com.felixsiu.resume.model.vo.ContactPublicVo;
 import com.felixsiu.resume.model.vo.ContactVo;
 import com.felixsiu.resume.repository.ContactMapper;
 import com.felixsiu.resume.utils.CacheKeys;
@@ -187,8 +188,9 @@ class ContactServiceTest {
 				// 驗證 updateById 沒有被呼叫
 				verify(contactMapper, never()).updateById(any(Contact.class));
 				
-				// 驗證快取被清除
+				// 驗證快取被清除（後台 + 公開）
 				verify(myRedisTemplate, times(1)).delete(CacheKeys.contact(userId));
+				verify(myRedisTemplate, times(1)).delete(CacheKeys.contactPublic(userId));
 		}
 		
 		@Test
@@ -220,8 +222,9 @@ class ContactServiceTest {
 				// 驗證 insert 沒有被呼叫
 				verify(contactMapper, never()).insert(any(Contact.class));
 				
-				// 驗證快取被清除
+				// 驗證快取被清除（後台 + 公開）
 				verify(myRedisTemplate, times(1)).delete(CacheKeys.contact(userId));
+				verify(myRedisTemplate, times(1)).delete(CacheKeys.contactPublic(userId));
 		}
 		
 		@Test
@@ -345,6 +348,7 @@ class ContactServiceTest {
 				
 				// 驗證：快取被清除
 				verify(myRedisTemplate, times(1)).delete(CacheKeys.contact(userId));
+				verify(myRedisTemplate, times(1)).delete(CacheKeys.contactPublic(userId));
 		}
 		
 		@Test
@@ -361,5 +365,118 @@ class ContactServiceTest {
 				
 				// 驗證：快取被清除
 				verify(myRedisTemplate, times(1)).delete(CacheKeys.contact(userId));
+				verify(myRedisTemplate, times(1)).delete(CacheKeys.contactPublic(userId));
+		}
+		
+		// ============================================================
+		// 5. getContactForPublicApi（KAN-38）
+		// ============================================================
+		
+		@Test
+		void getContactForPublicApi_shouldReturnFromCache_whenCacheExists() {
+				ContactPublicVo cached = new ContactPublicVo();
+				cached.setEmail("felix@example.com");
+				String cacheKey = CacheKeys.contactPublic(userId);
+				
+				when(myRedisTemplate.get(eq(cacheKey), any(TypeReference.class))).thenReturn(cached);
+				
+				BaseVo<ContactPublicVo> result = contactService.getContactForPublicApi(userId);
+				
+				assertThat(result.getIsSuccess()).isTrue();
+				assertThat(result.getData().getEmail()).isEqualTo("felix@example.com");
+				verify(contactMapper, never()).selectOne(any(LambdaQueryWrapper.class));
+				verify(myRedisTemplate, never()).set(anyString(), any(), anyLong(), any());
+		}
+		
+		@Test
+		void getContactForPublicApi_shouldFilterByPublicMap_andOmitAdminFields() {
+				Contact mockContact = createContact(userId);
+				String cacheKey = CacheKeys.contactPublic(userId);
+				
+				when(myRedisTemplate.get(eq(cacheKey), any(TypeReference.class))).thenReturn(null);
+				when(contactMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(mockContact);
+				
+				BaseVo<ContactPublicVo> result = contactService.getContactForPublicApi(userId);
+				ContactPublicVo vo = result.getData();
+				
+				assertThat(result.getIsSuccess()).isTrue();
+				assertThat(vo.getEmail()).isEqualTo("felix@example.com");
+				assertThat(vo.getPhone()).isNull();
+				assertThat(vo.getDisplayName()).isNull();
+				assertThat(vo.getTitle()).isNull();
+				assertThat(vo.getAddress()).isNull();
+				assertThat(vo.getSocialLinks()).containsEntry("github", "https://github.com/felixsiu");
+				assertThat(vo.getSocialLinks()).containsEntry("linkedin", "https://linkedin.com/in/felixsiu");
+				
+				verify(myRedisTemplate).set(eq(cacheKey), any(ContactPublicVo.class), anyLong(), any());
+		}
+		
+		@Test
+		void getContactForPublicApi_shouldNullSocialLink_whenPublicMapOff() {
+				Contact mockContact = createContact(userId);
+				mockContact.getPublicMap().put("github", false);
+				mockContact.getPublicMap().put("linkedin", true);
+				String cacheKey = CacheKeys.contactPublic(userId);
+				
+				when(myRedisTemplate.get(eq(cacheKey), any(TypeReference.class))).thenReturn(null);
+				when(contactMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(mockContact);
+				
+				ContactPublicVo vo = contactService.getContactForPublicApi(userId).getData();
+				
+				assertThat(vo.getSocialLinks().get("github")).isNull();
+				assertThat(vo.getSocialLinks().get("linkedin")).isEqualTo("https://linkedin.com/in/felixsiu");
+				assertThat(mockContact.getSocialLinks().get("github")).isEqualTo("https://github.com/felixsiu");
+		}
+		
+		@Test
+		void getContactForPublicApi_shouldNotNpe_whenPublicMapKeysMissing() {
+				Contact mockContact = createContact(userId);
+				mockContact.setPublicMap(new HashMap<>());
+				String cacheKey = CacheKeys.contactPublic(userId);
+				
+				when(myRedisTemplate.get(eq(cacheKey), any(TypeReference.class))).thenReturn(null);
+				when(contactMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(mockContact);
+				
+				ContactPublicVo vo = contactService.getContactForPublicApi(userId).getData();
+				
+				assertThat(vo.getEmail()).isNull();
+				assertThat(vo.getPhone()).isNull();
+				assertThat(vo.getDisplayName()).isNull();
+				assertThat(vo.getSocialLinks().get("github")).isNull();
+				assertThat(vo.getSocialLinks().get("linkedin")).isNull();
+		}
+		
+		@Test
+		void getContactForPublicApi_shouldNotNpe_whenPublicMapAndSocialLinksNull() {
+				Contact mockContact = new Contact();
+				mockContact.setUserId(userId);
+				mockContact.setEmail("felix@example.com");
+				String cacheKey = CacheKeys.contactPublic(userId);
+				
+				when(myRedisTemplate.get(eq(cacheKey), any(TypeReference.class))).thenReturn(null);
+				when(contactMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(mockContact);
+				
+				ContactPublicVo vo = contactService.getContactForPublicApi(userId).getData();
+				
+				assertThat(vo.getEmail()).isNull();
+				assertThat(vo.getSocialLinks()).isNotNull();
+				assertThat(vo.getSocialLinks().get("github")).isNull();
+				assertThat(vo.getSocialLinks().get("linkedin")).isNull();
+		}
+		
+		@Test
+		void getContactForPublicApi_shouldReturnEmptyFilteredVo_whenContactNotFound() {
+				String cacheKey = CacheKeys.contactPublic(userId);
+				
+				when(myRedisTemplate.get(eq(cacheKey), any(TypeReference.class))).thenReturn(null);
+				when(contactMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(null);
+				
+				ContactPublicVo vo = contactService.getContactForPublicApi(userId).getData();
+				
+				assertThat(vo).isNotNull();
+				assertThat(vo.getEmail()).isNull();
+				assertThat(vo.getPhone()).isNull();
+				assertThat(vo.getSocialLinks()).isNotNull();
+				verify(myRedisTemplate).set(eq(cacheKey), any(ContactPublicVo.class), anyLong(), any());
 		}
 }

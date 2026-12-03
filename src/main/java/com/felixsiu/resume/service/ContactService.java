@@ -7,6 +7,7 @@ import com.felixsiu.resume.model.ErrorMap;
 import com.felixsiu.resume.model.dto.ContactDto;
 import com.felixsiu.resume.model.entity.Contact;
 import com.felixsiu.resume.model.vo.BaseVo;
+import com.felixsiu.resume.model.vo.ContactPublicVo;
 import com.felixsiu.resume.model.vo.ContactVo;
 import com.felixsiu.resume.repository.ContactMapper;
 import com.felixsiu.resume.utils.CacheKeys;
@@ -15,6 +16,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
 @Slf4j
@@ -40,12 +44,12 @@ public class ContactService {
 				ContactVo cached = myRedisTemplate.get(cacheKey, new TypeReference<ContactVo>() {
 				});
 				if (cached != null) {
-						log.debug("cache hit");
+						log.debug("cache contact hit");
 						return BaseVo.success(cached);
 				}
 				
 				// 2. 缓存未命中，查 MySQL
-				log.debug("cache miss, querying DB");
+				log.debug("contact cache miss, querying DB");
 				
 				LambdaQueryWrapper<Contact> lambdaQueryWrapper = new LambdaQueryWrapper<>();
 				lambdaQueryWrapper.eq(Contact::getUserId, userId);
@@ -60,13 +64,46 @@ public class ContactService {
 				// 3. 寫入緩存
 				myRedisTemplate.set(cacheKey, contactVo, CACHE_TTL, CACHE_TTL_UNIT);
 				
-				return BaseVo.success(convertToVo(contact));
+				return BaseVo.success(contactVo);
+		}
+		
+		/**
+		 * 查詢聯繫方式(public)
+		 * 依 publicMap 開關回傳欄位。開關為開時回傳實際值，關閉時該欄位回 null
+		 *
+		 * @param userId user id
+		 * @return ContactPublicVo
+		 */
+		public BaseVo<ContactPublicVo> getContactForPublicApi(String userId) {
+				String cacheKey = CacheKeys.contactPublic(userId);
+				ContactPublicVo cached = myRedisTemplate.get(cacheKey, new TypeReference<ContactPublicVo>() {
+				});
+				if (cached != null) {
+						log.debug("cache contact public hit");
+						return BaseVo.success(cached);
+				}
+				
+				log.debug("contact public cache miss, querying DB");
+				
+				LambdaQueryWrapper<Contact> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+				lambdaQueryWrapper.eq(Contact::getUserId, userId);
+				Contact contact = contactMapper.selectOne(lambdaQueryWrapper);
+				
+				if (contact == null) {
+						contact = new Contact();
+				}
+				
+				ContactPublicVo contactPublicVo = contactVoForPublicApi(contact);
+				
+				myRedisTemplate.set(cacheKey, contactPublicVo, CACHE_TTL, CACHE_TTL_UNIT);
+				
+				return BaseVo.success(contactPublicVo);
 		}
 		
 		/**
 		 * 更新聯繫方式
 		 */
-		public BaseVo<Void> updateContact(String userId, ContactDto contactDto) throws RuntimeException {
+		public BaseVo<Void> updateContact(String userId, ContactDto contactDto) {
 				
 				if (contactDto == null) {
 						throw new BusinessException(ErrorMap.MISSING_PARAM);
@@ -96,6 +133,7 @@ public class ContactService {
 				
 				// ✅ 清除缓存
 				myRedisTemplate.delete(CacheKeys.contact(userId));
+				myRedisTemplate.delete(CacheKeys.contactPublic(userId));
 				
 				return BaseVo.success(null);
 		}
@@ -111,6 +149,22 @@ public class ContactService {
 				vo.setSocialLinks(entity.getSocialLinks());
 				vo.setCreateTime(entity.getCreateTime());
 				vo.setUpdateTime(entity.getUpdateTime());
+				return vo;
+		}
+		
+		private ContactPublicVo contactVoForPublicApi(Contact e) {
+				Map<String, Boolean> publicMap = Optional.ofNullable(e.getPublicMap()).orElseGet(HashMap::new);
+				Map<String, String> sourceLinks = Optional.ofNullable(e.getSocialLinks()).orElseGet(HashMap::new);
+				Map<String, String> socialLinks = new HashMap<>();
+				ContactPublicVo vo = new ContactPublicVo();
+				vo.setEmail(Boolean.TRUE.equals(publicMap.get("email")) ? e.getEmail() : null);
+				vo.setPhone(Boolean.TRUE.equals(publicMap.get("phone")) ? e.getPhone() : null);
+				vo.setDisplayName(Boolean.TRUE.equals(publicMap.get("displayName")) ? e.getDisplayName() : null);
+				vo.setAddress(Boolean.TRUE.equals(publicMap.get("address")) ? e.getAddress() : null);
+				vo.setTitle(Boolean.TRUE.equals(publicMap.get("title")) ? e.getTitle() : null);
+				socialLinks.put("github", Boolean.TRUE.equals(publicMap.get("github")) ? sourceLinks.get("github") : null);
+				socialLinks.put("linkedin", Boolean.TRUE.equals(publicMap.get("linkedin")) ? sourceLinks.get("linkedin") : null);
+				vo.setSocialLinks(socialLinks);
 				return vo;
 		}
 		

@@ -1357,6 +1357,7 @@ class AuthServiceTest {
 				
 				assertThat(result.getIsSuccess()).isTrue();
 				assertThat(result.getData().getCd()).isEqualTo(60L);
+				assertThat(result.getData().getEmail()).isEqualTo("f****@example.com");
 				assertThat(result.getMessage()).contains("confirmation code");
 				
 				verify(emailTokenService).sendVerifyTokenEmail(email, userId, purposeDelete);
@@ -1377,7 +1378,9 @@ class AuthServiceTest {
 										assertThat(be.getCode()).isEqualTo(ErrorMap.RATE_LIMITED.getCode());
 										assertThat(be.getMessage()).contains("Too many requests");
 										assertThat(be.getData()).isInstanceOf(CoolDownVo.class);
-										assertThat(((CoolDownVo) be.getData()).getCd()).isEqualTo(42L);
+										CoolDownVo coolDownVo = (CoolDownVo) be.getData();
+										assertThat(coolDownVo.getCd()).isEqualTo(42L);
+										assertThat(coolDownVo.getEmail()).isNull();
 								});
 				
 				verify(accountBaseService, never()).selectByPK(anyString());

@@ -6,6 +6,7 @@ import com.felixsiu.resume.model.entity.Project;
 import com.felixsiu.resume.model.entity.ProjectDetail;
 import com.felixsiu.resume.model.entity.ProjectStack;
 import com.felixsiu.resume.model.vo.ProjectDetailVo;
+import com.felixsiu.resume.model.vo.ProjectImageVo;
 import com.felixsiu.resume.model.vo.ProjectVo;
 import org.springframework.stereotype.Component;
 
@@ -51,7 +52,7 @@ public class ProjectConverter {
 		 * @param projectStackVoList stack vo
 		 * @return project vo
 		 */
-		public ProjectVo convertProjectVo(Project projectEntity, List<String> projectStackVoList) {
+		public ProjectVo convertProjectVo(Project projectEntity, List<String> projectStackVoList, ProjectImageVo projectImageVo) {
 				ProjectVo projectVo = new ProjectVo();
 				projectVo.setSlug(projectEntity.getSlug());
 				projectVo.setSortOrder(projectEntity.getSortOrder());
@@ -60,6 +61,7 @@ public class ProjectConverter {
 				projectVo.setSummary(projectEntity.getSummary());
 				projectVo.setFeatured(projectEntity.getFeatured());
 				projectVo.setStacks(projectStackVoList);
+				projectVo.setHeroImage(projectImageVo);
 				projectVo.setCreateTime(projectEntity.getCreateTime());
 				projectVo.setUpdateTime(projectEntity.getUpdateTime());
 				return projectVo;
@@ -113,7 +115,7 @@ public class ProjectConverter {
 		 * @param projectStackVoList  stack vo
 		 * @return detail vo
 		 */
-		public ProjectDetailVo convertProjectDetailVo(Project projectEntity, ProjectDetail projectDetailEntity, List<String> projectStackVoList) {
+		public ProjectDetailVo convertProjectDetailVo(Project projectEntity, ProjectDetail projectDetailEntity, List<String> projectStackVoList, ProjectImageVo projectImageVo) {
 				ProjectDetailVo projectDetailVo = new ProjectDetailVo();
 				projectDetailVo.setSlug(projectEntity.getSlug());
 				projectDetailVo.setName(projectEntity.getName());
@@ -128,6 +130,7 @@ public class ProjectConverter {
 				projectDetailVo.setImpact(projectDetailEntity.getImpact());
 				projectDetailVo.setLiveUrl(projectDetailEntity.getLiveUrl());
 				projectDetailVo.setRepoUrl(projectDetailEntity.getRepoUrl());
+				projectDetailVo.setHeroImage(projectImageVo);
 				projectDetailVo.setCreateTime(projectDetailEntity.getCreateTime());
 				projectDetailVo.setUpdateTime(projectDetailEntity.getUpdateTime());
 				return projectDetailVo;

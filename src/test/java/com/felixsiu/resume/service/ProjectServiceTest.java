@@ -9,6 +9,7 @@ import com.felixsiu.resume.model.entity.ProjectDetail;
 import com.felixsiu.resume.model.entity.ProjectStack;
 import com.felixsiu.resume.model.vo.BaseVo;
 import com.felixsiu.resume.model.vo.ProjectDetailVo;
+import com.felixsiu.resume.model.vo.ProjectImageVo;
 import com.felixsiu.resume.model.vo.ProjectVo;
 import com.felixsiu.resume.service.project.ProjectBaseService;
 import com.felixsiu.resume.service.project.ProjectDetailService;
@@ -17,11 +18,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -36,6 +39,8 @@ class ProjectServiceTest {
 		private ProjectStacksService projectStacksService;
 		@Mock
 		private ProjectDetailService projectDetailService;
+		@Mock
+		private ProjectImagesService projectImagesService;
 		
 		ProjectConverter projectConverter = new ProjectConverter();
 		
@@ -49,6 +54,7 @@ class ProjectServiceTest {
 				ReflectionTestUtils.setField(projectService, "projectBaseService", projectBaseService);
 				ReflectionTestUtils.setField(projectService, "projectDetailService", projectDetailService);
 				ReflectionTestUtils.setField(projectService, "projectStacksService", projectStacksService);
+				ReflectionTestUtils.setField(projectService, "projectImagesService", projectImagesService);
 				ReflectionTestUtils.setField(projectService, "projectConverter", projectConverter);
 		}
 		
@@ -91,7 +97,7 @@ class ProjectServiceTest {
 				assertThat(result.getData()).isEmpty();
 				
 				verify(projectBaseService).selectList(userId, false);
-				verifyNoInteractions(projectStacksService);
+				verifyNoInteractions(projectStacksService, projectImagesService);
 		}
 		
 		@Test
@@ -101,9 +107,12 @@ class ProjectServiceTest {
 				ProjectStack s1 = stack(1, "java", 0);
 				ProjectStack s2 = stack(1, "spring", 1);
 				ProjectStack s3 = stack(2, "mysql", 0);
+				ProjectImageVo hero1 = new ProjectImageVo();
+				hero1.setUrl("https://cdn.example/1.jpg?x-oss-process=image/resize,w_328");
 				
 				when(projectBaseService.selectList(userId, false)).thenReturn(List.of(p1, p2));
 				when(projectStacksService.selectListByProjectIds(anyList())).thenReturn(List.of(s1, s2, s3));
+				when(projectImagesService.getHeroImages(List.of(1, 2))).thenReturn(Map.of(1, hero1));
 				
 				BaseVo<List<ProjectVo>> result = projectService.getProjects(userId, false);
 				
@@ -113,6 +122,8 @@ class ProjectServiceTest {
 				assertThat(result.getData().get(1).getStacks()).hasSize(1);
 				assertThat(result.getData().get(0).getStacks()).containsExactly("java", "spring");
 				assertThat(result.getData().get(1).getStacks()).containsExactly("mysql");
+				assertThat(result.getData().get(0).getHeroImage()).isSameAs(hero1);
+				assertThat(result.getData().get(1).getHeroImage()).isNull();
 		}
 		
 		@Test
@@ -163,10 +174,14 @@ class ProjectServiceTest {
 				ProjectStack s1 = stack(1, "Next.js", 0);
 				ProjectDetail d1 = new ProjectDetail();
 				d1.setRole("role1");
+				ProjectImageVo hero = new ProjectImageVo();
+				hero.setUrl("https://cdn.example/full.jpg");
+				hero.setCaption("caption");
 				
 				when(projectBaseService.selectOneBySlug(userId, slug)).thenReturn(p1);
 				when(projectStacksService.selectListByProjectId(1)).thenReturn(List.of(s1));
 				when(projectDetailService.selectOne(1)).thenReturn(d1);
+				when(projectImagesService.getFullSizeHeroImage(1)).thenReturn(hero);
 				
 				BaseVo<ProjectDetailVo> result = projectService.getProjectDetail(userId, slug);
 				
@@ -174,7 +189,7 @@ class ProjectServiceTest {
 				assertThat(result.getData().getSlug()).isEqualTo("slug-1");
 				assertThat(result.getData().getStacks()).containsExactly("Next.js");
 				assertThat(result.getData().getRole()).isEqualTo("role1");
-				
+				assertThat(result.getData().getHeroImage()).isSameAs(hero);
 		}
 		
 		@Test
@@ -428,11 +443,13 @@ class ProjectServiceTest {
 								.hasMessageContaining("資料不存在");
 				
 				verify(projectBaseService, never()).deleteByPKAndUser(any(), any());
+				verifyNoInteractions(projectImagesService);
 		}
 		
 		@Test
-		void deleteProject_shouldReturnSuccess_whenDeleteSucceeds() {
+		void deleteProject_shouldReturnSuccess_whenDeleteSucceedsWithoutHero() {
 				when(projectBaseService.selectOneBySlug(userId, "slug-1")).thenReturn(project(100, "slug-1"));
+				when(projectImagesService.getHeroImageKey(100)).thenReturn(null);
 				when(projectBaseService.deleteByPKAndUser(userId, 100)).thenReturn(true);
 				
 				BaseVo<Void> result = projectService.deleteProject(userId, "slug-1");
@@ -440,20 +457,25 @@ class ProjectServiceTest {
 				assertThat(result.getIsSuccess()).isTrue();
 				assertThat(result.getData()).isNull();
 				
-				// userId 和 id 必須原封不動傳給下游（保護「傳錯 userId 導致刪到別人資料」）
 				verify(projectBaseService).deleteByPKAndUser(userId, 100);
+				verify(projectImagesService, never()).deleteOssObject(anyString(), anyString());
 		}
 		
 		@Test
-		void deleteProject_shouldNotTouchOtherServices_whenDeleteSucceeds() {
+		void deleteProject_shouldFetchKeyBeforeDbDeleteThenCleanOss() {
+				String heroKey = "dev/projects/test-user-123/100/uuid.jpeg";
 				when(projectBaseService.selectOneBySlug(userId, "slug-1")).thenReturn(project(100, "slug-1"));
+				when(projectImagesService.getHeroImageKey(100)).thenReturn(heroKey);
 				when(projectBaseService.deleteByPKAndUser(userId, 100)).thenReturn(true);
 				
-				projectService.deleteProject(userId, "slug-1");
+				BaseVo<Void> result = projectService.deleteProject(userId, "slug-1");
 				
-				// 刪除只委託 base service，不應碰 detail / stacks（依賴 DB CASCADE）
-				verify(projectBaseService).deleteByPKAndUser(userId, 100);
-				verifyNoMoreInteractions(projectBaseService);
+				assertThat(result.getIsSuccess()).isTrue();
+				
+				InOrder inOrder = inOrder(projectImagesService, projectBaseService);
+				inOrder.verify(projectImagesService).getHeroImageKey(100);
+				inOrder.verify(projectBaseService).deleteByPKAndUser(userId, 100);
+				inOrder.verify(projectImagesService).deleteOssObject(heroKey, userId);
 				verifyNoInteractions(projectDetailService, projectStacksService);
 		}
 		

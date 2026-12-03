@@ -20,6 +20,7 @@ public class ProjectDetailVo {
 		private String impact;
 		private String liveUrl;
 		private String repoUrl;
+		private ProjectImageVo heroImage;
 		private LocalDateTime createTime;
 		private LocalDateTime updateTime;
 }

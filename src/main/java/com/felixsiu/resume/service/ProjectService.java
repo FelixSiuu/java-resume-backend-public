@@ -1,6 +1,5 @@
 package com.felixsiu.resume.service;
 
-import lombok.extern.slf4j.Slf4j;
 import com.felixsiu.resume.exception.BusinessException;
 import com.felixsiu.resume.model.ErrorMap;
 import com.felixsiu.resume.model.converter.ProjectConverter;
@@ -12,10 +11,12 @@ import com.felixsiu.resume.model.entity.ProjectDetail;
 import com.felixsiu.resume.model.entity.ProjectStack;
 import com.felixsiu.resume.model.vo.BaseVo;
 import com.felixsiu.resume.model.vo.ProjectDetailVo;
+import com.felixsiu.resume.model.vo.ProjectImageVo;
 import com.felixsiu.resume.model.vo.ProjectVo;
 import com.felixsiu.resume.service.project.ProjectBaseService;
 import com.felixsiu.resume.service.project.ProjectDetailService;
 import com.felixsiu.resume.service.project.ProjectStacksService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +37,9 @@ public class ProjectService {
 		
 		@Autowired
 		private ProjectStacksService projectStacksService;
+		
+		@Autowired
+		private ProjectImagesService projectImagesService;
 		
 		@Autowired
 		ProjectConverter projectConverter;
@@ -86,6 +90,7 @@ public class ProjectService {
 				
 				List<Integer> projectIds = projectList.stream().map(Project::getId).toList();
 				List<ProjectStack> projectStackList = projectStacksService.selectListByProjectIds(projectIds);
+				Map<Integer, ProjectImageVo> heroImagesMap = projectImagesService.getHeroImages(projectIds);
 				
 				Map<Integer, List<ProjectStack>> projectStackGroup = projectStackList
 								.stream()
@@ -93,7 +98,11 @@ public class ProjectService {
 				
 				List<ProjectVo> projectVoList = projectList
 								.stream()
-								.map(project -> projectConverter.convertProjectVo(project, projectConverter.convertStackVo(projectStackGroup.getOrDefault(project.getId(), new ArrayList<>()))))
+								.map(project -> projectConverter.convertProjectVo(
+												project,
+												projectConverter.convertStackVo(projectStackGroup.getOrDefault(project.getId(), new ArrayList<>())),
+												heroImagesMap.get(project.getId())
+								))
 								.collect(Collectors.toList());
 				
 				return BaseVo.success(projectVoList);
@@ -130,7 +139,9 @@ public class ProjectService {
 				
 				List<String> projectStackVoList = projectConverter.convertStackVo(projectStackList);
 				
-				ProjectDetailVo projectDetailVo = projectConverter.convertProjectDetailVo(foundProject, foundProjectDetail, projectStackVoList);
+				ProjectImageVo projectImageVo = projectImagesService.getFullSizeHeroImage(queryProjectId);
+				
+				ProjectDetailVo projectDetailVo = projectConverter.convertProjectDetailVo(foundProject, foundProjectDetail, projectStackVoList, projectImageVo);
 				
 				return BaseVo.success(projectDetailVo);
 		}
@@ -291,15 +302,26 @@ public class ProjectService {
 				
 				Integer existingProjectId = foundProject.getId();
 				
+				String heroImageKey = projectImagesService.getHeroImageKey(existingProjectId);
 				boolean isDelete = projectBaseService.deleteByPKAndUser(userId, existingProjectId);
-				
 				if (!isDelete) {
 						throw new BusinessException(ErrorMap.DELETE_FAILED);
+				}
+				
+				if (heroImageKey != null) {
+						projectImagesService.deleteOssObject(heroImageKey, userId);
 				}
 				
 				return BaseVo.success(null);
 		}
 		
+		/**
+		 * 項目重新排序
+		 *
+		 * @param userId 用戶ID
+		 * @param dto    ProjectSortDto
+		 * @return void
+		 */
 		@Transactional(rollbackFor = Exception.class)
 		public BaseVo<Void> reorderProject(String userId, ProjectSortDto dto) {
 				if (dto == null || dto.slugs().isEmpty() || isSlugsInValid(dto)) {
@@ -358,4 +380,6 @@ public class ProjectService {
 				
 				return BaseVo.success(null);
 		}
+		
+		
 }
