@@ -95,7 +95,7 @@ docker compose up -d
 | `OSS_ENDPOINT`                         | **公網** endpoint 主機名（無 `https://`；用於拼公開圖片 URL，如 `oss-cn-hongkong.aliyuncs.com`） |
 | `OSS_ENDPOINT_INTERNAL`                | **內網** endpoint（prod 同地域 ECS 上傳／下載／刪除用）                                        |
 | `OSS_ACCESS_KEY` / `OSS_ACCESS_SECRET` | RAM 存取金鑰（建議最小權限，勿用主帳號）                                                         |
-| `TINIFY_API_KEY`                       | [Tinify](https://tinypng.com/developers) API key（專案封面上傳超過 2MB 時壓縮用；勿提交真實金鑰）   |
+| `TINIFY_API_KEY`                       | [Tinify](https://tinypng.com/developers) API key（專案封面上傳超過 2MB 時壓縮用；勿提交真實金鑰）    |
 
 環境設定檔：
 
@@ -111,29 +111,30 @@ docker compose up -d
 - CORS 允許來源：`http://localhost:3000`、`http://localhost:5173`（見 `app.cors.allowed-origins`）
 
 正式環境請在 `application-prod.yaml` 對齊 cookie 名稱、TTL，並將 CORS 設為實際前端網域；API 需走 **HTTPS**（`Secure`
-Cookie）。郵件、`APP_FRONTEND_BASE_URL`、OSS 與 `TINIFY_API_KEY` 亦須設定。prod 時 ECS 與桶須**同地域**，內網 endpoint 才可用；公開 URL 仍依公網
+Cookie）。郵件、`APP_FRONTEND_BASE_URL`、OSS 與 `TINIFY_API_KEY` 亦須設定。prod 時 ECS 與桶須**同地域**，內網 endpoint 才可用；公開
+URL 仍依公網
 `OSS_ENDPOINT` 拼接。
 
 ---
 
 ## 主要 API
 
-基礎路徑皆為 `/api/v1`。請求／回應欄位、錯誤碼與範例以 **Swagger** 為準（僅 dev）：http://localhost:8080/swagger-ui.html。
+基礎路徑皆為 `/api/v1`。請求／回應欄位、錯誤碼與範例以 **Swagger** 為準（僅 dev）：http://localhost:8080/swagger-ui.html
 
 ### 認證 `/api/v1/auth`
 
-| 方法     | 路徑                           | 說明                                                       |
-|--------|------------------------------|----------------------------------------------------------|
-| `POST` | `/auth/register`             | 註冊（必填 `username`、`password`、`email`；寄驗證信）                |
-| `GET`  | `/auth/captcha`              | 圖形驗證碼（寫入 Session；需 `credentials: 'include'`）             |
-| `POST` | `/auth/login`                | 登入（可帶 `rememberMe`；未驗證 email 仍可登入）                       |
-| `POST` | `/auth/refresh`              | 用 refresh Cookie 換新 access／refresh／xsrf                  |
-| `POST` | `/auth/logout`               | 登出並撤銷 refresh、清除 Cookie                                  |
-| `POST` | `/auth/verify-email`         | 驗證郵箱（body：`{ "token" }`；免登入）                             |
-| `POST` | `/auth/forgot-password`      | 忘記密碼發信（body：`email`、`captcha`；免登入；60 秒冷卻）                |
-| `POST` | `/auth/validate-reset-token` | 開頁校驗重設 token 是否仍有效（body：`{ "token" }`；免登入；不消耗 token）     |
-| `POST` | `/auth/reset-password`       | 重設密碼（body：`token`、`password`；免登入）                        |
-| `GET`  | `/auth/delete-token`         | 刪除帳號確認碼發信（需登入；已驗證郵箱；60 秒冷卻） |
+| 方法     | 路徑                           | 說明                                                   |
+|--------|------------------------------|------------------------------------------------------|
+| `POST` | `/auth/register`             | 註冊（必填 `username`、`password`、`email`；寄驗證信）            |
+| `GET`  | `/auth/captcha`              | 圖形驗證碼（寫入 Session；需 `credentials: 'include'`）         |
+| `POST` | `/auth/login`                | 登入（可帶 `rememberMe`；未驗證 email 仍可登入）                   |
+| `POST` | `/auth/refresh`              | 用 refresh Cookie 換新 access／refresh／xsrf              |
+| `POST` | `/auth/logout`               | 登出並撤銷 refresh、清除 Cookie                              |
+| `POST` | `/auth/verify-email`         | 驗證郵箱（body：`{ "token" }`；免登入）                         |
+| `POST` | `/auth/forgot-password`      | 忘記密碼發信（body：`email`、`captcha`；免登入；60 秒冷卻）            |
+| `POST` | `/auth/validate-reset-token` | 開頁校驗重設 token 是否仍有效（body：`{ "token" }`；免登入；不消耗 token） |
+| `POST` | `/auth/reset-password`       | 重設密碼（body：`token`、`password`；免登入）                    |
+| `GET`  | `/auth/delete-token`         | 刪除帳號確認碼發信（需登入；已驗證郵箱；60 秒冷卻）                          |
 
 ### 帳戶 `/api/v1/account`（需登入）
 
@@ -185,7 +186,8 @@ Cookie）。郵件、`APP_FRONTEND_BASE_URL`、OSS 與 `TINIFY_API_KEY` 亦須�
 | `DELETE` | `/api/v1/myInfo/avatar`            | 需登入；刪 DB row 後再刪 OSS 物件                             |
 | `GET`    | `/api/v1/public/{username}/avatar` | 公開；同樣回 `BaseVo`＋`data.url`（**破壞性變更**：不再回傳圖片 binary） |
 
-上傳校驗：僅 `image/jpeg`、`image/jpg`、`image/png`；業務上限 **2MB**。Servlet multipart 全域為 **5MB**（與封面上傳共用），頭像超過 2MB 仍由業務層拒絕。
+上傳校驗：僅 `image/jpeg`、`image/jpg`、`image/png`；業務上限 **2MB**。Servlet multipart 全域為 **5MB**（與封面上傳共用），頭像超過
+2MB 仍由業務層拒絕。
 
 ### 行為摘要
 
@@ -213,7 +215,8 @@ Cookie）。郵件、`APP_FRONTEND_BASE_URL`、OSS 與 `TINIFY_API_KEY` 亦須�
 
 ## 專案封面與 Alibaba Cloud OSS
 
-每專案最多一張封面；物件存**同一 OSS 桶**（與頭像相同設定）。封面接口獨立於專案 JSON CRUD（先建立專案再上傳；專案 POST／PUT 不帶圖）。上傳支援 JPG／PNG／WebP。列表用縮圖、詳情用原圖 URL，前端直接向 OSS 取圖。
+每專案最多一張封面；物件存**同一 OSS 桶**（與頭像相同設定）。封面接口獨立於專案 JSON CRUD（先建立專案再上傳；專案 POST／PUT
+不帶圖）。上傳支援 JPG／PNG／WebP。列表用縮圖、詳情用原圖 URL，前端直接向 OSS 取圖。
 
 物件 key（後端生成）：`{spring.profiles.active}/projects/{userId}/{projectId}/{uuid}.{ext}`。
 
@@ -223,11 +226,11 @@ Cookie）。郵件、`APP_FRONTEND_BASE_URL`、OSS 與 `TINIFY_API_KEY` 亦須�
 
 `POST /api/v1/myInfo/projects/hero-image/{slug}` 在寫入 OSS 前依檔案大小分流（Servlet multipart 硬上限 **5MB**）：
 
-| 原始大小 | 行為 |
-|---------|------|
-| 不大於 **2MB** | 不呼叫 Tinify，直接上傳 |
+| 原始大小                    | 行為                                                                                                                                                         |
+|-------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 不大於 **2MB**             | 不呼叫 Tinify，直接上傳                                                                                                                                            |
 | 大於 **2MB** 且不大於 **5MB** | 呼叫 [Tinify](https://tinypng.com/developers) 壓縮；成功且結果不大於 2MB 才上傳；壓完仍超過 2MB → `COMPRESSED_FILE_TOO_LARGE`；API／網路失敗 → `COMPRESSED_FILE_FAILED`（**不可**默默直傳超大檔） |
-| 大於 **5MB** | 直接拒絕 `FILE_TOO_LARGE`，不打 Tinify |
+| 大於 **5MB**              | 直接拒絕 `FILE_TOO_LARGE`，不打 Tinify                                                                                                                            |
 
 - 寫入 DB 的 `content_type`、`file_size` 以**最終上傳 OSS 的位元組**為準（經壓縮則用壓縮後結果）。
 - 金鑰：`TINIFY_API_KEY` → `app.tinify.api-key`；啟動時 `Tinify.setKey`。Client 預設 HTTPS，一般部署**不需** `setProxy`。
@@ -244,7 +247,8 @@ Cookie）。郵件、`APP_FRONTEND_BASE_URL`、OSS 與 `TINIFY_API_KEY` 亦須�
 - RAM 金鑰至少具備該桶 Put／Get／Delete 等所需權限。
 - `spring.profiles.active=prod` 時 Client 使用內網 endpoint；ECS 與桶須同地域。
 - `OSS_ENDPOINT` 僅填主機名，勿含 `https://`，且須為**公網** endpoint（拼 URL 用）；勿把內網 host 寫進公開 URL。
-- 頭像與專案封面共用上述 OSS 設定；封面壓縮另需有效的 `TINIFY_API_KEY`（免費額度見 [Tinify Developers](https://tinypng.com/developers)）。
+- 頭像與專案封面共用上述 OSS 設定；封面壓縮另需有效的 `TINIFY_API_KEY`
+  （免費額度見 [Tinify Developers](https://tinypng.com/developers)）。
 
 ---
 
@@ -381,15 +385,15 @@ DELETE /account                         { "code": "Ab12Cd" }
 }
 ```
 
-| HTTP    | 典型 `code`                                                                                                                                                                    | 前端建議                                               |
-|---------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------|
-| **400** | `VALIDATION_FAILED`、`INVALID_CAPTCHA`、`INVALID_CREDENTIALS`、`INVALID_TOKEN`、`EMAIL_MISSING`、`EMAIL_NOT_VERIFIED`、`FILE_TOO_LARGE`、`COMPRESSED_FILE_TOO_LARGE`、`UNSUPPORTED_IMAGE_TYPE`、`ZERO_BYTE_FILE`… | 留在當頁顯示 `message`                                   |
-| **401** | `UNAUTHORIZED`、`INVALID_REFRESH_TOKEN`                                                                                                                                       | 導回重新登入                                             |
-| **403** | `FORBIDDEN`、`INVALID_XSRF`                                                                                                                                                   | 導回重新登入                                             |
-| **404** | `USER_NOT_FOUND`、`RESOURCE_NOT_FOUND`、`PROJECT_*`、`NO_HERO_IMAGE`… | 依情境提示 |
-| **409** | `EMAIL_TAKEN`、`USERNAME_TAKEN`、`SLUG_TAKEN`、`DUPLICATE_KEY` | 提示衝突 |
-| **429** | `RATE_LIMITED` | 讀 `data.cd` 倒數（忘記密碼／刪除帳號發碼） |
-| **500** | `INTERNAL_ERROR`、`CREATE_FAILED`、`COMPRESSED_FILE_FAILED`… | 通用錯誤提示 |
+| HTTP    | 典型 `code`                                                                                                                                                                                                | 前端建議                        |
+|---------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------|
+| **400** | `VALIDATION_FAILED`、`INVALID_CAPTCHA`、`INVALID_CREDENTIALS`、`INVALID_TOKEN`、`EMAIL_MISSING`、`EMAIL_NOT_VERIFIED`、`FILE_TOO_LARGE`、`COMPRESSED_FILE_TOO_LARGE`、`UNSUPPORTED_IMAGE_TYPE`、`ZERO_BYTE_FILE`… | 留在當頁顯示 `message`            |
+| **401** | `UNAUTHORIZED`、`INVALID_REFRESH_TOKEN`                                                                                                                                                                   | 導回重新登入                      |
+| **403** | `FORBIDDEN`、`INVALID_XSRF`                                                                                                                                                                               | 導回重新登入                      |
+| **404** | `USER_NOT_FOUND`、`RESOURCE_NOT_FOUND`、`PROJECT_*`、`NO_HERO_IMAGE`…                                                                                                                                       | 依情境提示                       |
+| **409** | `EMAIL_TAKEN`、`USERNAME_TAKEN`、`SLUG_TAKEN`、`DUPLICATE_KEY`                                                                                                                                              | 提示衝突                        |
+| **429** | `RATE_LIMITED`                                                                                                                                                                                           | 讀 `data.cd` 倒數（忘記密碼／刪除帳號發碼） |
+| **500** | `INTERNAL_ERROR`、`CREATE_FAILED`、`COMPRESSED_FILE_FAILED`…                                                                                                                                               | 通用錯誤提示                      |
 
 完整 `code` 列表以 Swagger／`ErrorMap` 為準。
 

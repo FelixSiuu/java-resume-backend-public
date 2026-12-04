@@ -114,4 +114,15 @@ public class AuthController {
 		) {
 				return authService.getDeleteToken(userId);
 		}
+		
+		@GetMapping("/me")
+		@Operation(summary = "驗證登錄態")
+		@StandardApiResponses
+		public BaseVo<Void> getAuth(
+						@Parameter(hidden = true)
+						@RequestAttribute("userId") String userId
+		) {
+				return BaseVo.success(null);
+		}
+		
 }
