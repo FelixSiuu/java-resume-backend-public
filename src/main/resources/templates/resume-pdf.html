@@ -1,19 +1,19 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head>
     <meta charset="UTF-8"/>
-    <title>Resume</title>
+    <title th:text="${displayName} + ' - Resume'">Resume</title>
     <style>
         * {
-            margin: 0;
-            padding: 0;
             box-sizing: border-box;
         }
 
         body {
-            font-family: "Helvetica Neue", "Microsoft YaHei", "PingFang SC", sans-serif;
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 13px;
+            line-height: 1.45;
+            color: #3f3f46;
             background: #f4f6f9;
-            color: #1e293b;
             padding: 40px 20px;
         }
 
@@ -26,204 +26,31 @@
             padding: 48px 56px;
         }
 
-        .header {
-            width: 100%;
-            display: table;
-            border-bottom: 2px solid #e2e8f0;
-            padding-bottom: 24px;
-            margin-bottom: 28px;
+        h1, h2, h3, p, ul {
+            margin: 0;
+            padding: 0;
         }
 
-        .header-left {
-            display: table-cell;
-        }
-
-        .header-left .avatar {
-            width: 100px;
-            height: 100px;
-            object-fit: cover;
-            margin-bottom: 8px;
-        }
-
-        .header-left h1 {
-            font-size: 32px;
-            font-weight: 700;
-            letter-spacing: -0.5px;
-        }
-
-        .header-left .badge {
-            display: inline-block;
-            background: #0ea5e9;
-            color: #fff;
-            font-size: 13px;
-            font-weight: 500;
-            padding: 2px 12px;
-            border-radius: 20px;
-            margin-top: 6px;
-        }
-
-        .header-right {
-            display: table-cell;
-            text-align: right;
-            font-size: 14px;
-            color: #475569;
-            line-height: 1.8;
-        }
-
-        .header-right a {
-            font-size: 14px;
-            color: #475569;
-            text-decoration: none;
-        }
-
-        .section {
-            margin-top: 32px;
-        }
-
-        .section-title {
-            font-size: 18px;
-            font-weight: 700;
-            color: #0ea5e9;
-            border-left: 4px solid #0ea5e9;
-            padding-left: 12px;
-            margin-bottom: 16px;
-        }
-
-        /* ===== 關於我 ===== */
-        .about-text {
-            font-size: 15px;
-            line-height: 1.8;
-            color: #334155;
-            background: #f8fafc;
-            padding: 16px 20px;
-            border-radius: 8px;
-        }
-
-        /* ===== 技能標籤 ===== */
-        .skills-grid {
-            display: flex;
-            flex-wrap: wrap;
-        }
-
-        .skill-item {
-            background: #f1f5f9;
-            padding: 8px 16px;
-            border-radius: 20px;
-            font-size: 14px;
-            border: 1px solid #e2e8f0;
-            margin: 6px;
-        }
-
-        .skill-item .summary {
-            font-weight: 600;
-        }
-
-        .skill-item .details {
-            color: #64748b;
-            font-size: 13px;
-        }
-
-        /* ===== 工作經驗  教育 ===== */
-        .exp-item {
-            display: table;
-            width: 100%;
-            padding: 16px 0;
-            border-bottom: 1px solid #f1f5f9;
-        }
-
-        .exp-item:last-child {
-            border-bottom: none;
-        }
-
-        .exp-date {
-            display: table-cell;
-            width: 170px;
-            font-weight: 600;
-            color: #0ea5e9;
-            font-size: 14px;
-            padding-right: 20px;
-            vertical-align: top;
-        }
-
-        .exp-content {
-            display: table-cell;
-            vertical-align: top;
-        }
-
-        .exp-title {
-            font-weight: 600;
-            font-size: 16px;
-        }
-
-        .exp-company {
-            color: #475569;
-            font-size: 14px;
-            margin: 2px 0 6px;
-        }
-
-        .exp-location {
-            color: #94a3b8;
-            font-size: 13px;
-        }
-
-        .exp-responsibilities {
-            margin-top: 8px;
-            padding-left: 18px;
+        ul {
             list-style: disc;
-            color: #475569;
-            font-size: 14px;
-            line-height: 1.7;
+            padding-left: 18px;
         }
 
-        /* ===== 社交連結 ===== */
-        .social-links {
-            display: table;
-            width: 100%;
-            margin-top: 8px;
+        li {
+            margin: 2px 0;
         }
 
-        .social-links > div {
-            display: table-row;
-        }
-
-        .social-links .platform {
-            display: table-cell;
-            font-weight: 600;
-            color: #0ea5e9;
-            padding: 4px 16px 4px 0;
-            min-width: 80px;
-            text-transform: capitalize;
-        }
-
-        .social-links a {
-            display: table-cell;
-            color: #1e293b;
-            text-decoration: none;
-            word-break: break-all;
-            padding: 4px 0;
-        }
-
-        .social-links a:hover {
-            color: #0ea5e9;
+        a {
+            color: #3f3f46;
             text-decoration: underline;
         }
 
-        /* ===== 底部 ===== */
-        .footer {
-            text-align: center;
-            margin-top: 32px;
-            padding-top: 20px;
-            border-top: 1px solid #e2e8f0;
-            font-size: 13px;
-            color: #94a3b8;
+        @page {
+            size: A4;
+            margin: 10mm;
         }
 
-        /* ===== 列印/PDF 隱藏 ===== */
         @media print {
-            .no-print {
-                display: none !important;
-            }
-
             body {
                 background: #fff;
                 padding: 0;
@@ -231,111 +58,159 @@
 
             .container {
                 box-shadow: none;
-                padding: 20px;
+                padding: 0;
                 border-radius: 0;
             }
+        }
+
+        /* ===== 章节标题 ===== */
+        .section-title {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: #71717a;
+            margin-top: 18px;
+            margin-bottom: 8px;
+        }
+
+        .avoid-break {
+            page-break-inside: avoid;
+        }
+
+        .mt-6 {
+            margin-top: 6px;
+        }
+
+        .mt-12 {
+            margin-top: 12px;
         }
     </style>
 </head>
 <body>
+
 <div class="container">
-    <div class="header">
-        <div class="header-left">
-            <!-- 頭像 -->
-            <img th:if="${avatarDataUrl != null}"
-                 th:src="${avatarDataUrl}"
-                 alt="avatar"
-                 class="avatar"/>
-            <!-- 顯示名稱 -->
-            <h1 th:if="${publicMap != null and publicMap.displayName}"
-                th:text="${contact.displayName} ? ${contact.displayName} : 'Display Name'"></h1>
-            <span class="badge" th:if="${publicMap != null and publicMap.title}"
-                  th:text="${contact.title} ? ${contact.title} : 'Title'"></span>
-        </div>
-        <div class="header-right">
-            <div>Email: <span th:if="${publicMap != null and publicMap.email}" th:text="${contact.email}"></span></div>
-            <div>Phone: <span th:if="${publicMap != null and publicMap.phone}" th:text="${contact.phone}"></span></div>
-            <div>Location: <span th:if="${publicMap != null and publicMap.address}" th:text="${contact.address}"></span>
-            </div>
-        </div>
+    <!-- ==================== Header ==================== -->
+    <table style="width:100%; border-collapse:collapse; border-bottom:1px solid #e4e4e7;">
+        <tr>
+            <td style="vertical-align:top; padding-bottom:14px;">
+                <h1 th:if="${showDisplayName}" style="font-size:24px; font-weight:600; color:#18181b; letter-spacing:-0.5px;"
+                    th:text="${displayName}"></h1>
+                <p th:if="${showTitle}" style="font-size:14px; color:#52525b; margin-top:3px;"
+                   th:text="${title}"></p>
+
+                <p class="mt-12" style="font-size:12px; color:#3f3f46;">
+                    <a th:if="${showEmail}" th:href="@{'mailto:' + ${email}}"
+                       th:text="${email}" style="margin-right:14px;">a@b.com</a>
+                    <a th:if="${showPhone}" th:href="@{'tel:' + ${phone}}"
+                       th:text="${phone}" style="margin-right:14px;">12345678</a>
+                    <span th:if="${showAddress}" th:text="${address}">Address</span>
+                </p>
+
+                <p class="mt-6" style="font-size:12px;">
+                    <a th:if="${showLinkedin}" th:href="${linkedinUrl}"
+                       target="_blank" rel="noreferrer"
+                       style="margin-right:14px; color:#3f3f46;">LinkedIn</a>
+                    <a th:if="${showGithub}" th:href="${githubUrl}"
+                       target="_blank" rel="noreferrer"
+                       style="color:#3f3f46;">GitHub</a>
+                </p>
+            </td>
+
+            <td style="width:96px; text-align:right; vertical-align:top; padding-bottom:14px;">
+                <img th:if="${avatarDataUrl != null and !#strings.isEmpty(avatarDataUrl)}"
+                     th:src="${avatarDataUrl}"
+                     th:alt="${displayName} + ' avatar'"
+                     style="width:90px; height:90px;"/>
+            </td>
+        </tr>
+    </table>
+
+    <!-- ==================== Profile ==================== -->
+    <div class="section-title">Profile</div>
+    <div th:each="item : ${aboutList}"
+         style="font-size:13px; line-height:1.5; color:#3f3f46; margin-bottom:6px;"
+         th:text="${item.paragraph}">Paragraph
     </div>
 
-    <!-- ========== 關於我 ========== -->
-    <div class="section">
-        <div class="section-title">About Me</div>
-        <div class="about-text">
-            <p th:each="about : ${aboutList}" th:text="${about.paragraph}"></p>
-        </div>
+    <!-- ==================== Core Skills ==================== -->
+    <div class="section-title">Core Skills</div>
+    <table th:if="${!#lists.isEmpty(skillsList)}"
+           style="width:100%; border-collapse:collapse; border-top:1px solid #e4e4e7; border-bottom:1px solid #e4e4e7;">
+        <tr th:each="item, st : ${skillsList}">
+            <td th:style="${st.last} ? 'width:170px; padding:6px 0 6px 0; font-size:13px; font-weight:600; color:#18181b; vertical-align:top;' : 'width:170px; padding:6px 0; font-size:13px; font-weight:600; color:#18181b; vertical-align:top; border-bottom:1px solid #e4e4e7;'"
+                th:text="${item.summary}">Summary
+            </td>
+            <td th:style="${st.last} ? 'padding:6px 0; font-size:13px; color:#3f3f46; vertical-align:top;' : 'padding:6px 0; font-size:13px; color:#3f3f46; vertical-align:top; border-bottom:1px solid #e4e4e7;'"
+                th:text="${item.details}">Details
+            </td>
+        </tr>
+    </table>
+
+    <!-- ==================== Working Experience ==================== -->
+    <div class="section-title">Working Experience</div>
+    <div th:each="item : ${expList}"
+         class="avoid-break"
+         style="margin-top:12px;">
+        <table style="width:100%; border-collapse:collapse;">
+            <tr>
+                <td style="vertical-align:top;">
+                    <h3 style="font-size:14px; font-weight:600; color:#18181b;"
+                        th:text="${item.jobTitle}">Job Title</h3>
+                    <p style="font-size:12px; color:#52525b; margin-top:2px;">
+                        <span th:text="${item.company}">Company</span>
+                        <span> · </span>
+                        <span th:text="${item.location}">Location</span>
+                    </p>
+                </td>
+                <td style="text-align:right; vertical-align:top; width:150px;">
+                    <p style="font-size:12px; color:#52525b;">
+                        <span th:text="${item.startDate}">2020</span>
+                        <span> - </span>
+                        <span th:text="${item.endDate != null and !#strings.isEmpty(item.endDate) ? item.endDate : 'Now'}">Now</span>
+                    </p>
+                </td>
+            </tr>
+        </table>
+
+        <ul th:if="${item.keyResponsibilities != null and !#lists.isEmpty(item.keyResponsibilities)}"
+            style="margin-top:4px; font-size:12px; color:#3f3f46; padding-left:18px;">
+            <li th:each="resp : ${item.keyResponsibilities}" style="margin:2px 0;">
+            <span th:if="${resp.title != null and !#strings.isEmpty(resp.title)}"
+                  style="font-weight:600; color:#27272a;"
+                  th:text="${resp.title} + ': '">Title: </span>
+                <span th:text="${resp.responsibility}">Responsibility</span>
+            </li>
+        </ul>
     </div>
 
-    <!-- ========== 技能 ========== -->
-    <div class="section">
-        <div class="section-title">Core Skills</div>
-        <div class="skills-grid">
-            <div class="skill-item" th:each="skill : ${skillsList}">
-                <span class="summary" th:text="${skill.summary}"></span>
-                <span class="details" th:text="${skill.details}"></span>
-            </div>
-        </div>
-    </div>
-
-    <!-- ========== 工作經驗 ========== -->
-    <div class="section">
-        <div class="section-title">Working Experience</div>
-        <div class="exp-item" th:each="exp : ${expList}">
-            <div class="exp-date"
-                 th:text="${exp.startDate + ' - ' + (exp.endDate != null ? exp.endDate : 'Present')}">
-            </div>
-            <div class="exp-content">
-                <div class="exp-title" th:text="${exp.jobTitle}"></div>
-                <div class="exp-company" th:text="${exp.company}"></div>
-                <div class="exp-location" th:text="${exp.location}"></div>
-                <ul class="exp-responsibilities">
-                    <li th:each="resp : ${exp.keyResponsibilities}">
-                        <h3 th:if="${resp.title != null}" th:text="${resp.title}"></h3>
-                        <p th:text="${resp.responsibility}"></p>
-                    </li>
-                </ul>
-            </div>
-        </div>
-    </div>
-
-    <!-- ========== 教育 ========== -->
-    <div class="section">
-        <div class="section-title">Education</div>
-        <div class="exp-item" th:each="edu : ${eduList}">
-            <div class="exp-date"
-                 th:text="${edu.startDate + ' - ' + (edu.endDate != null ? edu.endDate : 'Present')}">
-            </div>
-            <div class="exp-content">
-                <div class="exp-title" th:text="${edu.major}"></div>
-                <div class="exp-company" th:text="${edu.institution}"></div>
-                <div class="exp-location" th:text="${edu.location}"></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ========== 社交連結 ========== -->
-    <div class="section" th:if="${socialLinks != null and !#maps.isEmpty(socialLinks)}">
-        <div class="section-title">Social Links</div>
-        <div class="social-links">
-            <div th:each="entry : ${socialLinks}">
-                <div th:if="${publicMap != null and publicMap.get(entry.key) != false}">
-                    <span class="platform" th:text="${entry.key}"></span>
-                    <a th:href="${entry.value}"
-                       th:text="${entry.value}"
-                       target="_blank">
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ========== 底部 ========== -->
-    <div class="footer">
-        © 2026 <span th:if="${publicMap != null and publicMap.displayName}"
-                     th:text="${contact.displayName} ? ${contact.displayName} : 'Display Name'"></span>
+    <!-- ==================== Education ==================== -->
+    <div class="section-title">Education</div>
+    <div th:each="item : ${eduList}"
+         class="avoid-break"
+         style="margin-top:8px; font-size:12px; color:#3f3f46;">
+        <table style="width:100%; border-collapse:collapse;">
+            <tr>
+                <td style="vertical-align:top; font-weight:600; color:#18181b; font-size:13px;"
+                    th:text="${item.degree != null and !#strings.isEmpty(item.degree) ? item.degree + ' in ' + item.major : item.major}">
+                    Degree
+                </td>
+                <td style="text-align:right; vertical-align:top; width:150px; color:#52525b;">
+                    <span th:text="${item.startDate}">2015</span>
+                    <span> - </span>
+                    <span th:text="${item.endDate != null and !#strings.isEmpty(item.endDate) ? item.endDate : 'Now'}">Now</span>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2" style="padding-top:2px; color:#3f3f46;">
+                    <span th:text="${item.institution}">Institution</span>
+                    <span> · </span>
+                    <span th:text="${item.location}">Location</span>
+                </td>
+            </tr>
+        </table>
     </div>
 </div>
+
 </body>
 </html>

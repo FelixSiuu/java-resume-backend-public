@@ -1,5 +1,6 @@
 package com.felixsiu.resume.service;
 
+import com.felixsiu.resume.exception.BusinessException;
 import com.felixsiu.resume.model.converter.ProjectConverter;
 import com.felixsiu.resume.model.dto.ProjectDto;
 import com.felixsiu.resume.model.dto.ProjectSortDto;
@@ -131,8 +132,9 @@ class ProjectServiceTest {
 				String invalidSlug = "  ";
 				
 				assertThatThrownBy(() -> projectService.getProjectDetail(userId, invalidSlug))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("請輸入 slug");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("INVALID_SLUG");
 				
 				verifyNoInteractions(projectBaseService, projectDetailService, projectStacksService);
 		}
@@ -143,8 +145,9 @@ class ProjectServiceTest {
 				when(projectBaseService.selectOneBySlug(userId, slug)).thenReturn(null);
 				
 				assertThatThrownBy(() -> projectService.getProjectDetail(userId, slug))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("未找到對應項目");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("PROJECT_NOT_FOUND");
 				
 				verifyNoInteractions(projectDetailService, projectStacksService);
 		}
@@ -160,8 +163,9 @@ class ProjectServiceTest {
 				when(projectDetailService.selectOne(p1.getId())).thenReturn(null);
 				
 				assertThatThrownBy(() -> projectService.getProjectDetail(userId, slug))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("未找到對應項目詳情");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("PROJECT_DETAIL_NOT_FOUND");
 				
 				verify(projectStacksService, never()).selectListByProjectId(anyInt());
 		}
@@ -234,8 +238,9 @@ class ProjectServiceTest {
 				ProjectDto dto = createDto(null, "name-1", "value-1", "summary-1", List.of(new ProjectStackDto("stack1")));
 				
 				assertThatThrownBy(() -> projectService.addProject(userId, dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("參數缺失");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("MISSING_PARAM");
 				
 				verifyNoInteractions(projectBaseService, projectStacksService, projectDetailService);
 		}
@@ -245,8 +250,9 @@ class ProjectServiceTest {
 				ProjectDto dto = createDto("slug-1", null, "value-1", "summary-1", List.of(new ProjectStackDto("stack1")));
 				
 				assertThatThrownBy(() -> projectService.addProject(userId, dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("參數缺失");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("MISSING_PARAM");
 				
 				verifyNoInteractions(projectBaseService, projectStacksService, projectDetailService);
 		}
@@ -257,8 +263,9 @@ class ProjectServiceTest {
 				ProjectDto dto = createDto("slug-1", "name-1", "value-1", "summary-1", List.of());
 				
 				assertThatThrownBy(() -> projectService.addProject(userId, dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("參數缺失");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("MISSING_PARAM");
 				
 				verifyNoInteractions(projectBaseService, projectStacksService, projectDetailService);
 		}
@@ -271,8 +278,9 @@ class ProjectServiceTest {
 				when(projectBaseService.selectOneBySlug(userId, dto.slug())).thenReturn(project(1, dto.slug()));
 				
 				assertThatThrownBy(() -> projectService.addProject(userId, dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("該 slug 已被使用，請更換一個");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("SLUG_TAKEN");
 				
 				verifyNoMoreInteractions(projectBaseService);
 				verifyNoInteractions(projectStacksService, projectDetailService);
@@ -291,8 +299,9 @@ class ProjectServiceTest {
 				});
 				
 				assertThatThrownBy(() -> projectService.addProject(userId, dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("添加失敗");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("CREATE_FAILED");
 				
 				verify(projectStacksService, never()).insertBatch(anyList());
 		}
@@ -305,8 +314,9 @@ class ProjectServiceTest {
 				when(projectBaseService.selectOneBySlug(userId, "slug-1")).thenReturn(null);
 				
 				assertThatThrownBy(() -> projectService.editProject(userId, "slug-1", dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("未找到對應項目");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("PROJECT_NOT_FOUND");
 				
 				verify(projectBaseService, never()).updateByPK(any());
 				verifyNoInteractions(projectDetailService, projectStacksService);
@@ -322,8 +332,9 @@ class ProjectServiceTest {
 				when(projectBaseService.selectOneBySlug(userId, newSlug)).thenReturn(project(2, newSlug));
 				
 				assertThatThrownBy(() -> projectService.editProject(userId, "slug", dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("該 slug 已被使用，請更換一個");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("SLUG_TAKEN");
 				
 				verify(projectBaseService, never()).updateByPK(any());
 				verifyNoInteractions(projectDetailService, projectStacksService);
@@ -338,8 +349,9 @@ class ProjectServiceTest {
 				when(projectBaseService.updateByPK(any())).thenReturn(false);
 				
 				assertThatThrownBy(() -> projectService.editProject(userId, "slug-1", dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("更新項目失敗");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("PROJECT_UPDATE_FAILED");
 				
 				verifyNoInteractions(projectDetailService, projectStacksService);
 		}
@@ -354,8 +366,9 @@ class ProjectServiceTest {
 				when(projectDetailService.selectOne(anyInt())).thenReturn(null);
 				
 				assertThatThrownBy(() -> projectService.editProject(userId, "slug-1", dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("未找到對應項目詳情");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("PROJECT_DETAIL_NOT_FOUND");
 				
 				verify(projectDetailService, never()).updateByPK(any());
 				verifyNoInteractions(projectStacksService);
@@ -375,8 +388,9 @@ class ProjectServiceTest {
 				when(projectDetailService.updateByPK(any())).thenReturn(false);
 				
 				assertThatThrownBy(() -> projectService.editProject(userId, "slug-1", dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("更新項目細節失敗");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("PROJECT_DETAIL_UPDATE_FAILED");
 				
 				verifyNoInteractions(projectStacksService);
 		}
@@ -397,8 +411,9 @@ class ProjectServiceTest {
 				when(projectStacksService.deleteByProjectId(anyInt())).thenReturn(false);
 				
 				assertThatThrownBy(() -> projectService.editProject(userId, "slug-1", dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("更新項目技術棧失敗");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("PROJECT_STACKS_UPDATE_FAILED");
 				
 				verify(projectStacksService, never()).insertBatch(anyList());
 		}
@@ -439,8 +454,9 @@ class ProjectServiceTest {
 				when(projectBaseService.selectOneBySlug(userId, "slug-1")).thenReturn(null);
 				
 				assertThatThrownBy(() -> projectService.deleteProject(userId, "slug-1"))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("資料不存在");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("RESOURCE_NOT_FOUND");
 				
 				verify(projectBaseService, never()).deleteByPKAndUser(any(), any());
 				verifyNoInteractions(projectImagesService);
@@ -484,8 +500,9 @@ class ProjectServiceTest {
 				ProjectSortDto dto = new ProjectSortDto(List.of("slug-1", "   "));
 				
 				assertThatThrownBy(() -> projectService.reorderProject(userId, dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("參數缺失");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("MISSING_PARAM");
 				
 				verifyNoInteractions(projectBaseService);
 		}
@@ -495,8 +512,9 @@ class ProjectServiceTest {
 				ProjectSortDto dto = new ProjectSortDto(List.of("slug-1", "slug-1"));
 				
 				assertThatThrownBy(() -> projectService.reorderProject(userId, dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("傳入的 slug 包含重複項");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("DUPLICATE_SLUG_IN_REQUEST");
 				
 				verifyNoInteractions(projectBaseService);
 		}
@@ -508,8 +526,9 @@ class ProjectServiceTest {
 				when(projectBaseService.selectList(userId, false)).thenReturn(List.of());
 				
 				assertThatThrownBy(() -> projectService.reorderProject(userId, dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("暫無項目，請添加項目後重試");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("NO_PROJECTS");
 				
 				verifyNoMoreInteractions(projectBaseService);
 		}
@@ -538,8 +557,9 @@ class ProjectServiceTest {
 				when(projectBaseService.selectList(userId, false)).thenReturn(projectList);
 				
 				assertThatThrownBy(() -> projectService.reorderProject(userId, dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("slug 缺失或多餘，請重新整理後重試");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("SLUG_MISSING_OR_EXTRA");
 				
 				verifyNoMoreInteractions(projectBaseService);
 		}
@@ -556,8 +576,9 @@ class ProjectServiceTest {
 				when(projectBaseService.selectList(userId, false)).thenReturn(projectList);
 				
 				assertThatThrownBy(() -> projectService.reorderProject(userId, dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("slug 不匹配，包含無效的項目");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("SLUG_MISMATCH");
 				
 				verifyNoMoreInteractions(projectBaseService);
 		}
@@ -574,8 +595,9 @@ class ProjectServiceTest {
 				when(projectBaseService.updateBatchById(anyList())).thenReturn(false);
 				
 				assertThatThrownBy(() -> projectService.reorderProject(userId, dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("更新排序失敗");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("PROJECT_SORT_UPDATE_FAILED");
 				
 		}
 		

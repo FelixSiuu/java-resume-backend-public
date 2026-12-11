@@ -17,7 +17,13 @@ public class SwaggerConfig {
 								new Info()
 												.title("Resume API")
 												.version("1.0.0")
-												.description("個人網站 API doc")
+												.description("""
+																個人網站 API doc。
+																
+																語系：優先序 `?lang=` > `Accept-Language` > 預設 `en`；\
+																支援 `en`、`zh-HK`、`zh-CN`。\
+																不支援的 `lang` 會忽略並改看 `Accept-Language`。
+																""")
 												.contact(new Contact()
 																.name("Felix Siu")
 																.email("b1044327634@gmail.com"))

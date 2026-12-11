@@ -110,8 +110,9 @@ class AccountServiceTest {
 								.thenThrow(new BusinessException(ErrorMap.INVALID_TOKEN));
 				
 				assertThatThrownBy(() -> accountService.deleteAccount(userId, response, dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("token 無效或已失效");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("INVALID_TOKEN");
 				
 				verify(accountBaseService, never()).selectByPK(anyString());
 				verify(accountBaseService, never()).setAccountDeleteTime(anyString(), anyString(), any());
@@ -128,8 +129,9 @@ class AccountServiceTest {
 				when(accountBaseService.selectByPK(userId)).thenReturn(null);
 				
 				assertThatThrownBy(() -> accountService.deleteAccount(userId, response, dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("找不到該用戶");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("USER_NOT_FOUND");
 				
 				verify(accountBaseService, never()).setAccountDeleteTime(anyString(), anyString(), any());
 				verify(emailTokenBaseService, never()).updateHashUsedAt(anyString());
@@ -151,8 +153,9 @@ class AccountServiceTest {
 				when(accountBaseService.selectByPK(userId)).thenReturn(user);
 				
 				assertThatThrownBy(() -> accountService.deleteAccount(userId, response, dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("token 無效或已失效");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("INVALID_TOKEN");
 				
 				verify(accountBaseService, never()).setAccountDeleteTime(anyString(), anyString(), any());
 				verify(emailTokenBaseService, never()).updateHashUsedAt(anyString());
@@ -171,8 +174,9 @@ class AccountServiceTest {
 				when(accountBaseService.selectByPK(userId)).thenReturn(user);
 				
 				assertThatThrownBy(() -> accountService.deleteAccount(userId, response, dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("token 無效或已失效");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("INVALID_TOKEN");
 				
 				verify(accountBaseService, never()).setAccountDeleteTime(anyString(), anyString(), any());
 				verify(emailTokenBaseService, never()).updateHashUsedAt(anyString());
@@ -193,8 +197,9 @@ class AccountServiceTest {
 				when(accountBaseService.selectByPK(userId)).thenReturn(user);
 				
 				assertThatThrownBy(() -> accountService.deleteAccount(userId, response, dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("token 無效或已失效");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("INVALID_TOKEN");
 				
 				verify(accountBaseService, never()).setAccountDeleteTime(anyString(), anyString(), any());
 		}
@@ -215,8 +220,9 @@ class AccountServiceTest {
 				when(accountBaseService.setAccountDeleteTime(eq(userId), eq("felix"), any(LocalDateTime.class))).thenReturn(false);
 				
 				assertThatThrownBy(() -> accountService.deleteAccount(userId, response, dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("刪除失敗");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("DELETE_FAILED");
 				
 				verify(emailTokenBaseService, never()).updateHashUsedAt(anyString());
 				verify(myRedisTemplate, never()).deleteAll(anyList());
@@ -240,8 +246,9 @@ class AccountServiceTest {
 				when(emailTokenBaseService.updateHashUsedAt(tokenHash)).thenReturn(false);
 				
 				assertThatThrownBy(() -> accountService.deleteAccount(userId, response, dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("刪除帳戶出現了錯誤");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("DELETE_FAILED");
 				
 				verify(myRedisTemplate, never()).deleteAll(anyList());
 				verify(authService, never()).invalidateSession(anyString(), any());
@@ -276,8 +283,9 @@ class AccountServiceTest {
 				when(accountBaseService.selectByPK(userId)).thenReturn(null);
 				
 				assertThatThrownBy(() -> accountService.changePassword(userId, dto, response))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("找不到該用戶");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("USER_NOT_FOUND");
 				
 				verify(passwordEncoder, never()).matches(anyString(), anyString());
 				verify(accountBaseService, never()).updatePasswordByPK(anyString(), anyString());
@@ -294,8 +302,9 @@ class AccountServiceTest {
 				when(passwordEncoder.matches("wrongPass1", "encoded-old")).thenReturn(false);
 				
 				assertThatThrownBy(() -> accountService.changePassword(userId, dto, response))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("密碼錯誤");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("INVALID_CREDENTIALS");
 				
 				verify(accountBaseService, never()).updatePasswordByPK(anyString(), anyString());
 				verify(authService, never()).invalidateSession(anyString(), any());
@@ -311,8 +320,9 @@ class AccountServiceTest {
 				when(passwordEncoder.matches("samePass1", "encoded-old")).thenReturn(true);
 				
 				assertThatThrownBy(() -> accountService.changePassword(userId, dto, response))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("新舊密碼一致");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("PASSWORD_UNCHANGED");
 				
 				verify(passwordEncoder, never()).encode(anyString());
 				verify(accountBaseService, never()).updatePasswordByPK(anyString(), anyString());
@@ -331,8 +341,9 @@ class AccountServiceTest {
 				when(accountBaseService.updatePasswordByPK(userId, "encoded-new")).thenReturn(false);
 				
 				assertThatThrownBy(() -> accountService.changePassword(userId, dto, response))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("更新密碼失敗");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("UPDATE_FAILED");
 				
 				verify(authService, never()).invalidateSession(anyString(), any());
 		}
@@ -348,8 +359,9 @@ class AccountServiceTest {
 				when(accountBaseService.selectByPK(userId)).thenReturn(null);
 				
 				assertThatThrownBy(() -> accountService.updateEmail(userId, dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("找不到該用戶");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("USER_NOT_FOUND");
 				
 				verify(accountBaseService, never()).countEmail(anyString());
 				verify(accountBaseService, never()).updateEmailByPK(anyString(), anyString(), any());
@@ -412,8 +424,9 @@ class AccountServiceTest {
 				when(accountBaseService.selectByPK(userId)).thenReturn(user);
 				
 				assertThatThrownBy(() -> accountService.updateEmail(userId, dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("已驗證");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("EMAIL_ALREADY_VERIFIED");
 				
 				verify(accountBaseService, never()).countEmail(anyString());
 				verify(accountBaseService, never()).updateEmailByPK(anyString(), anyString(), any());
@@ -432,8 +445,9 @@ class AccountServiceTest {
 				when(accountBaseService.countEmail(email)).thenReturn(1L);
 				
 				assertThatThrownBy(() -> accountService.updateEmail(userId, dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("已被佔用");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("EMAIL_TAKEN");
 				
 				verify(accountBaseService, never()).updateEmailByPK(anyString(), anyString(), any());
 				verify(emailTokenService, never()).sendVerifyTokenEmail(anyString(), anyString(), any());
@@ -452,8 +466,9 @@ class AccountServiceTest {
 				when(accountBaseService.updateEmailByPK(userId, email, null)).thenReturn(false);
 				
 				assertThatThrownBy(() -> accountService.updateEmail(userId, dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("更新電子郵箱失敗");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("UPDATE_FAILED");
 				
 				verify(emailTokenService, never()).sendVerifyTokenEmail(anyString(), anyString(), any());
 		}
@@ -473,8 +488,9 @@ class AccountServiceTest {
 								.when(emailTokenService).sendVerifyTokenEmail(email, userId, purposeVerifyEmail);
 				
 				assertThatThrownBy(() -> accountService.updateEmail(userId, dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("獲取電子郵箱驗證碼失敗");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("EMAIL_CODE_FAILED");
 		}
 		
 		@Test
@@ -510,8 +526,9 @@ class AccountServiceTest {
 				when(accountBaseService.selectByPK(userId)).thenReturn(null);
 				
 				assertThatThrownBy(() -> accountService.queryEmailStatus(userId))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("找不到該用戶");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("USER_NOT_FOUND");
 		}
 		
 		@Test

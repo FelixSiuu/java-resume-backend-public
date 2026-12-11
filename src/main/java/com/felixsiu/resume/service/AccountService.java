@@ -75,7 +75,7 @@ public class AccountService {
 				boolean updateHashUsedAtSuccess = emailTokenBaseService.updateHashUsedAt(validToken.getTokenHash());
 				
 				if (!updateHashUsedAtSuccess) {
-						throw new BusinessException(ErrorMap.UPDATE_FAILED, "刪除帳戶出現了錯誤");
+						throw new BusinessException(ErrorMap.DELETE_FAILED);
 				}
 				
 				myRedisTemplate.deleteAll(CacheKeys.allUserKeys(userId));
@@ -107,7 +107,7 @@ public class AccountService {
 				boolean isPwdMatch = passwordEncoder.matches(rawOldPassword, user.getPassword());
 				
 				if (!isPwdMatch) {
-						throw new BusinessException(ErrorMap.INVALID_CREDENTIALS, "密碼錯誤，請重新輸入");
+						throw new BusinessException(ErrorMap.INVALID_CREDENTIALS);
 				}
 				
 				if (rawOldPassword.equals(rawNewPassword)) {
@@ -119,7 +119,7 @@ public class AccountService {
 				boolean updateSuccess = accountBaseService.updatePasswordByPK(userId, newPassword);
 				
 				if (!updateSuccess) {
-						throw new BusinessException(ErrorMap.UPDATE_FAILED, "更新密碼失敗");
+						throw new BusinessException(ErrorMap.UPDATE_FAILED);
 				}
 				
 				authService.invalidateSession(userId, response);
@@ -165,7 +165,7 @@ public class AccountService {
 				boolean updateSuccess = accountBaseService.updateEmailByPK(userId, newEmail, null);
 				
 				if (!updateSuccess) {
-						throw new BusinessException(ErrorMap.UPDATE_FAILED, "更新電子郵箱失敗");
+						throw new BusinessException(ErrorMap.UPDATE_FAILED);
 				}
 				
 				emailTokenService.sendVerifyTokenEmail(newEmail, userId, EmailTokenMap.VERIFY);

@@ -6,22 +6,22 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record RegisterDto(
-				@NotBlank(message = "username 不能為空")
-				@Size(min = 3, max = 20, message = "username 長度必須在 3-20 個字元之間")
+				@NotBlank(message = "{validation.username.required}")
+				@Size(min = 3, max = 20, message = "{validation.username.size}")
 				@Pattern(
 								regexp = "^[a-zA-Z0-9_-]+$",
-								message = "username 只能包含英文字母、數字、底線或連字號"
+								message = "{validation.username.pattern}"
 				)
-								String username,
-				@NotBlank(message = "password 不能為空")
-				@Size(min = 8, max = 20, message = "密碼長度必須為 8 到 20 位")
+				String username,
+				@NotBlank(message = "{validation.password.required}")
+				@Size(min = 8, max = 20, message = "{validation.password.size}")
 				@Pattern(
 								regexp = "^(?=.*[A-Za-z])(?=.*\\d)[A-Za-z\\d]+$",
-								message = "密碼必須同時包含字母和數字"
+								message = "{validation.password.pattern}"
 				)
 				String password,
-				@NotBlank(message = "電子郵箱不能為空")
-				@Email(message = "請輸入有效的電子郵件格式")
+				@NotBlank(message = "{validation.email.required}")
+				@Email(message = "{validation.email.invalid}")
 				String email
 ) {
 }

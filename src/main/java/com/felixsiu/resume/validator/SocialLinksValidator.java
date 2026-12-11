@@ -34,7 +34,7 @@ public class SocialLinksValidator implements ConstraintValidator<ValidSocialLink
 						if (!ALLOWED_PLATFORMS.contains(platform)) {
 								context.disableDefaultConstraintViolation();
 								context.buildConstraintViolationWithTemplate(
-												"只支援 GitHub 和 LinkedIn"
+												"{validation.socialLinks.platform}"
 								).addConstraintViolation();
 								return false;
 						}
@@ -54,8 +54,8 @@ public class SocialLinksValidator implements ConstraintValidator<ValidSocialLink
 						if (!isValid) {
 								context.disableDefaultConstraintViolation();
 								String message = platform.equals("github")
-												? "GitHub 連結格式無效，請使用格式：https://github.com/username"
-												: "LinkedIn 連結格式無效，請使用格式：https://linkedin.com/in/username";
+												? "{validation.socialLinks.github}"
+												: "{validation.socialLinks.linkedin}";
 								context.buildConstraintViolationWithTemplate(message).addConstraintViolation();
 								return false;
 						}

@@ -8,21 +8,25 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.Locale;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * 以 Validator 直接測 RegisterDto 上兩組不重複的 {@code @Pattern}（identifier / password）。
- * 不經 Spring MVC。
+ * 不經 Spring MVC。Locale 固定 zh-HK，對齊 {@code ValidationMessages_zh_HK}。
  */
 class RegisterDtoValidationTest {
 
 		private static ValidatorFactory factory;
 		private static Validator validator;
+		private static Locale previousLocale;
 
 		@BeforeAll
 		static void setUpValidator() {
+				previousLocale = Locale.getDefault();
+				Locale.setDefault(Locale.forLanguageTag("zh-HK"));
 				factory = Validation.buildDefaultValidatorFactory();
 				validator = factory.getValidator();
 		}
@@ -30,6 +34,7 @@ class RegisterDtoValidationTest {
 		@AfterAll
 		static void tearDown() {
 				factory.close();
+				Locale.setDefault(previousLocale);
 		}
 
 		@Test

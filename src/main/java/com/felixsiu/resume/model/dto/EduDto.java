@@ -3,16 +3,16 @@ package com.felixsiu.resume.model.dto;
 import jakarta.validation.constraints.NotBlank;
 
 public record EduDto(
-				@NotBlank(message = "startDate 不能為空")
+				@NotBlank(message = "{validation.startDate.required}")
 				String startDate,
-				@NotBlank(message = "endDate 不能為空")
+				@NotBlank(message = "{validation.endDate.required}")
 				String endDate,
-				@NotBlank(message = "institution 不能為空")
+				@NotBlank(message = "{validation.institution.required}")
 				String institution,
 				String degree,
-				@NotBlank(message = "major 不能為空")
+				@NotBlank(message = "{validation.major.required}")
 				String major,
-				@NotBlank(message = "location 不能為空")
+				@NotBlank(message = "{validation.location.required}")
 				String location
 ) {
 }

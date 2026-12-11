@@ -1,5 +1,6 @@
 package com.felixsiu.resume.service;
 
+import com.felixsiu.resume.exception.BusinessException;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.felixsiu.resume.model.dto.KeyRespDto;
@@ -243,8 +244,9 @@ class WorkingExpServiceTest {
 				
 				// 執行 & 驗證
 				assertThatThrownBy(() -> workingExpService.addWorkingExperiences(dto, userId))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("參數缺失");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("MISSING_PARAM");
 				
 				verify(workingExperienceMapper, never()).insert(any(WorkingExperience.class));
 				verify(keyResponsibilitiesMapper, never()).insert(any(KeyResponsibilities.class));
@@ -260,8 +262,9 @@ class WorkingExpServiceTest {
 				);
 				
 				assertThatThrownBy(() -> workingExpService.addWorkingExperiences(dto, userId))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("參數缺失");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("MISSING_PARAM");
 				
 				verify(workingExperienceMapper, never()).insert(any(WorkingExperience.class));
 		}
@@ -275,8 +278,9 @@ class WorkingExpServiceTest {
 				);
 				
 				assertThatThrownBy(() -> workingExpService.addWorkingExperiences(dto, userId))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("參數缺失");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("MISSING_PARAM");
 		}
 		
 		@Test
@@ -288,15 +292,17 @@ class WorkingExpServiceTest {
 				);
 				
 				assertThatThrownBy(() -> workingExpService.addWorkingExperiences(dto, userId))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("參數缺失");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("MISSING_PARAM");
 		}
 		
 		@Test
 		void addWorkingExperiences_shouldThrowException_whenDtoIsNull() {
 				assertThatThrownBy(() -> workingExpService.addWorkingExperiences(null, userId))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("參數缺失");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("MISSING_PARAM");
 		}
 		
 		@Test
@@ -310,8 +316,9 @@ class WorkingExpServiceTest {
 				when(workingExperienceMapper.insert(any(WorkingExperience.class))).thenReturn(0);
 				
 				assertThatThrownBy(() -> workingExpService.addWorkingExperiences(dto, userId))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("添加失敗");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("CREATE_FAILED");
 				
 				verify(myRedisTemplate, never()).delete(anyString());
 		}
@@ -389,8 +396,9 @@ class WorkingExpServiceTest {
 				when(workingExperienceMapper.updateById(any(WorkingExperience.class))).thenReturn(0);
 				
 				assertThatThrownBy(() -> workingExpService.editWorkingExperiences(expId, dto, userId))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("更新失敗");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("UPDATE_FAILED");
 				
 				verify(myRedisTemplate, never()).delete(anyString());
 		}
@@ -404,8 +412,9 @@ class WorkingExpServiceTest {
 				);
 				
 				assertThatThrownBy(() -> workingExpService.editWorkingExperiences(expId, dto, userId))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("參數缺失");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("MISSING_PARAM");
 				
 				verify(keyResponsibilitiesMapper, never()).delete(any(LambdaQueryWrapper.class));
 				verify(workingExperienceMapper, never()).updateById(any(WorkingExperience.class));
@@ -445,8 +454,9 @@ class WorkingExpServiceTest {
 				when(workingExperienceMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(null);
 				
 				assertThatThrownBy(() -> workingExpService.deleteWorkingExperiences(expId, userId))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("資料不存在");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("RESOURCE_NOT_FOUND");
 				
 				verify(keyResponsibilitiesMapper, never()).delete(any(LambdaQueryWrapper.class));
 				verify(workingExperienceMapper, never()).delete(any(LambdaQueryWrapper.class));

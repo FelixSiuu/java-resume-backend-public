@@ -3,8 +3,8 @@ package com.felixsiu.resume.model.dto;
 import jakarta.validation.constraints.NotBlank;
 
 public record SkillDto(
-				@NotBlank(message = "summary 不能為空")
+				@NotBlank(message = "{validation.summary.required}")
 				String summary,
-				@NotBlank(message = "details 不能為空")
+				@NotBlank(message = "{validation.details.required}")
 				String details) {
 }

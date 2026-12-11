@@ -1,5 +1,6 @@
 package com.felixsiu.resume.service;
 
+import com.felixsiu.resume.exception.BusinessException;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.felixsiu.resume.model.dto.SkillDto;
@@ -181,8 +182,9 @@ class CoreSkillsServiceTest {
 				
 				// 執行 & 驗證
 				assertThatThrownBy(() -> coreSkillsService.addSkill(dto, userId))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("參數缺失");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("MISSING_PARAM");
 				
 				// 驗證：不應該呼叫 Mapper
 				verify(coreSkillsMapper, never()).insert(any(CoreSkills.class));
@@ -196,8 +198,9 @@ class CoreSkillsServiceTest {
 				
 				// 執行 & 驗證
 				assertThatThrownBy(() -> coreSkillsService.addSkill(dto, userId))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("參數缺失");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("MISSING_PARAM");
 				
 				verify(coreSkillsMapper, never()).insert(any(CoreSkills.class));
 				verify(myRedisTemplate, never()).delete(anyString());
@@ -207,8 +210,9 @@ class CoreSkillsServiceTest {
 		void addSkill_shouldThrowException_whenDtoIsNull() {
 				// 執行 & 驗證
 				assertThatThrownBy(() -> coreSkillsService.addSkill(null, userId))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("參數缺失");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("MISSING_PARAM");
 				
 				verify(coreSkillsMapper, never()).insert(any(CoreSkills.class));
 				verify(myRedisTemplate, never()).delete(anyString());
@@ -223,8 +227,9 @@ class CoreSkillsServiceTest {
 				
 				// 執行 & 驗證
 				assertThatThrownBy(() -> coreSkillsService.addSkill(dto, userId))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("添加失敗");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("CREATE_FAILED");
 				
 				verify(coreSkillsMapper, times(1)).insert(any(CoreSkills.class));
 				verify(myRedisTemplate, never()).delete(anyString());
@@ -269,8 +274,9 @@ class CoreSkillsServiceTest {
 				
 				// 執行 & 驗證
 				assertThatThrownBy(() -> coreSkillsService.editSkill(skillId, dto, userId))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("參數缺失");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("MISSING_PARAM");
 				
 				verify(coreSkillsMapper, never()).updateById(any(CoreSkills.class));
 				verify(myRedisTemplate, never()).delete(anyString());
@@ -283,8 +289,9 @@ class CoreSkillsServiceTest {
 				SkillDto dto = createSkillDto("Frontend", "");
 				
 				assertThatThrownBy(() -> coreSkillsService.editSkill(skillId, dto, userId))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("參數缺失");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("MISSING_PARAM");
 				
 				verify(coreSkillsMapper, never()).updateById(any(CoreSkills.class));
 				verify(myRedisTemplate, never()).delete(anyString());
@@ -300,8 +307,9 @@ class CoreSkillsServiceTest {
 				
 				// 執行 & 驗證
 				assertThatThrownBy(() -> coreSkillsService.editSkill(skillId, dto, userId))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("修改失敗");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("CONTENT_UNCHANGED");
 				
 				verify(coreSkillsMapper, times(1)).updateById(any(CoreSkills.class));
 				verify(myRedisTemplate, never()).delete(anyString());
@@ -344,8 +352,9 @@ class CoreSkillsServiceTest {
 				
 				// 執行 & 驗證
 				assertThatThrownBy(() -> coreSkillsService.deleteSkill(skillId, userId))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("資料不存在");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("RESOURCE_NOT_FOUND");
 				
 				verify(myRedisTemplate, never()).delete(anyString());
 		}

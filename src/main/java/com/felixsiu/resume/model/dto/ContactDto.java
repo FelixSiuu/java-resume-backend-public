@@ -10,7 +10,7 @@ import java.util.Map;
 public class ContactDto {
 		private String displayName;
 		private String title;
-		@Email(message = "請輸入有效的電子郵件格式")
+		@Email(message = "{validation.email.invalid}")
 		private String email;
 		private String phone;
 		private String address;

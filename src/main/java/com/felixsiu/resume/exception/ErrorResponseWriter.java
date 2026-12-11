@@ -1,10 +1,12 @@
 package com.felixsiu.resume.exception;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.felixsiu.resume.i18n.ErrorMessageResolver;
 import com.felixsiu.resume.model.ErrorMap;
 import com.felixsiu.resume.model.vo.BaseVo;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 
@@ -17,11 +19,14 @@ import java.nio.charset.StandardCharsets;
 @Component
 @RequiredArgsConstructor
 public class ErrorResponseWriter {
+		
+		private final ErrorMessageResolver errorMessageResolver;
 
 		private final ObjectMapper objectMapper;
 
 		public void write(HttpServletResponse response, ErrorMap error) throws IOException {
-				write(response, error, error.getMessage(), null);
+				String resolvedMessage = errorMessageResolver.resolve(error.getCode());
+				write(response, error, resolvedMessage, null);
 		}
 
 		public void write(HttpServletResponse response, ErrorMap error, String message, Object data) throws IOException {

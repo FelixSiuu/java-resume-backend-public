@@ -1,11 +1,6 @@
 package com.felixsiu.resume.service;
 
-import com.felixsiu.resume.model.entity.Avatar;
-import com.felixsiu.resume.model.vo.AboutVo;
-import com.felixsiu.resume.model.vo.ContactVo;
-import com.felixsiu.resume.model.vo.CoreSkillVo;
-import com.felixsiu.resume.model.vo.EducationVo;
-import com.felixsiu.resume.model.vo.WorkingExperienceVo;
+import com.felixsiu.resume.model.vo.*;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.InputStreamResource;
@@ -23,10 +18,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Base64;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 @Service
 public class ResumeService {
@@ -57,10 +50,17 @@ public class ResumeService {
 				List<CoreSkillVo> skillsList = coreSkillsService.getCoreSkills(userId).getData();
 				List<EducationVo> eduList = educationService.getEducation(userId).getData();
 				List<WorkingExperienceVo> expList = workingExpService.getWorkingExperiences(userId).getData();
-				ContactVo contact = contactService.getContact(userId).getData();
-				Map<String, Boolean> publicMap = contact.getPublicMap();
+				ContactPublicVo contact = contactService.getContactForPublicApi(userId).getData();
 				Map<String, String> socialLinks = contact.getSocialLinks();
 				String avatarDataUrl = avatarService.getAvatarBase(userId);
+				
+				String displayName = contact.getDisplayName();
+				String title = contact.getTitle();
+				String email = contact.getEmail();
+				String phone = contact.getPhone();
+				String address = contact.getAddress();
+				String linkedinUrl = socialLinks.get("linkedin");
+				String githubUrl = socialLinks.get("github");
 				
 				// 2. 放入 Model (對應模板中的變數名稱)
 				model.addAttribute("aboutList", aboutList);
@@ -68,9 +68,23 @@ public class ResumeService {
 				model.addAttribute("eduList", eduList);
 				model.addAttribute("expList", expList);
 				model.addAttribute("contact", contact);
-				model.addAttribute("publicMap", publicMap);
-				model.addAttribute("socialLinks", socialLinks);
 				model.addAttribute("avatarDataUrl", avatarDataUrl);
+				
+				model.addAttribute("displayName", displayName);
+				model.addAttribute("title", title);
+				model.addAttribute("email", email);
+				model.addAttribute("phone", phone);
+				model.addAttribute("address", address);
+				model.addAttribute("linkedinUrl", linkedinUrl);
+				model.addAttribute("githubUrl", githubUrl);
+				
+				model.addAttribute("showDisplayName", displayName != null);
+				model.addAttribute("showTitle", title != null);
+				model.addAttribute("showEmail", email != null);
+				model.addAttribute("showPhone", phone != null);
+				model.addAttribute("showAddress", address != null);
+				model.addAttribute("showLinkedin", linkedinUrl != null);
+				model.addAttribute("showGithub", githubUrl != null);
 				
 				// 3. 返回模板名稱 (對應 resume-pdf.html)
 				return "resume-pdf";
@@ -82,10 +96,17 @@ public class ResumeService {
 				List<CoreSkillVo> skillsList = coreSkillsService.getCoreSkills(userId).getData();
 				List<EducationVo> eduList = educationService.getEducation(userId).getData();
 				List<WorkingExperienceVo> expList = workingExpService.getWorkingExperiences(userId).getData();
-				ContactVo contact = contactService.getContact(userId).getData();
-				Map<String, Boolean> publicMap = contact.getPublicMap();
+				ContactPublicVo contact = contactService.getContactForPublicApi(userId).getData();
 				Map<String, String> socialLinks = contact.getSocialLinks();
 				String avatarDataUrl = avatarService.getAvatarBase(userId);
+				
+				String displayName = contact.getDisplayName();
+				String title = contact.getTitle();
+				String email = contact.getEmail();
+				String phone = contact.getPhone();
+				String address = contact.getAddress();
+				String linkedinUrl = socialLinks.get("linkedin");
+				String githubUrl = socialLinks.get("github");
 				
 				// 2. 使用 Thymeleaf 渲染 HTML
 				Context context = new Context();
@@ -94,9 +115,23 @@ public class ResumeService {
 				context.setVariable("eduList", eduList);
 				context.setVariable("expList", expList);
 				context.setVariable("contact", contact);
-				context.setVariable("publicMap", publicMap);
-				context.setVariable("socialLinks", socialLinks);
 				context.setVariable("avatarDataUrl", avatarDataUrl);
+				
+				context.setVariable("displayName", displayName);
+				context.setVariable("title", title);
+				context.setVariable("email", email);
+				context.setVariable("phone", phone);
+				context.setVariable("address", address);
+				context.setVariable("linkedinUrl", linkedinUrl);
+				context.setVariable("githubUrl", githubUrl);
+				
+				context.setVariable("showDisplayName", displayName != null);
+				context.setVariable("showTitle", title != null);
+				context.setVariable("showEmail", email != null);
+				context.setVariable("showPhone", phone != null);
+				context.setVariable("showAddress", address != null);
+				context.setVariable("showLinkedin", linkedinUrl != null);
+				context.setVariable("showGithub", githubUrl != null);
 				
 				String html = templateEngine.process("resume-pdf", context);
 				

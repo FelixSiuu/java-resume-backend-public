@@ -1,10 +1,12 @@
 package com.felixsiu.resume.controller;
 
+import com.felixsiu.resume.model.dto.ContactMessageDto;
 import com.felixsiu.resume.model.vo.*;
 import com.felixsiu.resume.service.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.ResponseEntity;
@@ -39,6 +41,8 @@ public class MyInfoPublicController {
 		ResumeService resumeService;
 		@Autowired
 		ProjectService projectService;
+		@Autowired
+		ContactMessageService contactMessageService;
 		
 		/**
 		 * 關於我
@@ -174,5 +178,17 @@ public class MyInfoPublicController {
 		) {
 				String userId = authService.getUserId(username);
 				return projectService.getProjectDetail(userId, slug);
+		}
+		
+		@PostMapping("/{username}/messages")
+		@Operation(summary = "公開站留言")
+		public BaseVo<CoolDownVo> postMessage(
+						@Parameter(description = "username 用戶名")
+						@PathVariable String username,
+						@RequestHeader("User-Agent") String userAgent,
+						@Valid @RequestBody ContactMessageDto dto
+		) {
+				String userId = authService.getUserId(username);
+				return contactMessageService.postMessage(userId, userAgent, dto);
 		}
 }

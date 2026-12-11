@@ -246,7 +246,7 @@ public class ProjectService {
 				boolean isUpdateSuccess = projectBaseService.updateByPK(newProjectEntity);
 				
 				if (!isUpdateSuccess) {
-						throw new BusinessException(ErrorMap.UPDATE_FAILED, "更新項目失敗");
+						throw new BusinessException(ErrorMap.PROJECT_UPDATE_FAILED);
 				}
 				
 				ProjectDetail foundProjectDetail = projectDetailService.selectOne(existingProjectId);
@@ -261,14 +261,14 @@ public class ProjectService {
 				boolean isUpdateDetailSuccess = projectDetailService.updateByPK(newDetailEntity);
 				
 				if (!isUpdateDetailSuccess) {
-						throw new BusinessException(ErrorMap.UPDATE_FAILED, "更新項目細節失敗");
+						throw new BusinessException(ErrorMap.PROJECT_DETAIL_UPDATE_FAILED);
 				}
 				
 				// 先批量刪除技術棧
 				boolean isDeleteStacksSuccess = projectStacksService.deleteByProjectId(existingProjectId);
 				
 				if (!isDeleteStacksSuccess) {
-						throw new BusinessException(ErrorMap.UPDATE_FAILED, "更新項目技術棧失敗");
+						throw new BusinessException(ErrorMap.PROJECT_STACKS_UPDATE_FAILED);
 				}
 				
 				List<ProjectStack> projectStackList = projectConverter.convertStackEntity(dto.stacks(), existingProjectId);
@@ -277,7 +277,7 @@ public class ProjectService {
 				boolean isInsertStacksSuccess = projectStacksService.insertBatch(projectStackList);
 				
 				if (!isInsertStacksSuccess) {
-						throw new BusinessException(ErrorMap.UPDATE_FAILED, "更新項目技術棧失敗");
+						throw new BusinessException(ErrorMap.PROJECT_STACKS_UPDATE_FAILED);
 				}
 				
 				return BaseVo.success(null);
@@ -375,7 +375,7 @@ public class ProjectService {
 				
 				boolean isSuccess = projectBaseService.updateBatchById(updateList);
 				if (!isSuccess) {
-						throw new BusinessException(ErrorMap.UPDATE_FAILED, "更新排序失敗");
+						throw new BusinessException(ErrorMap.PROJECT_SORT_UPDATE_FAILED);
 				}
 				
 				return BaseVo.success(null);

@@ -9,6 +9,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -16,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * 以 Validator 直接測 ProjectDto 上不重複的 HTTP(S) URL {@code @Pattern}（代表欄位 liveUrl）。
  * slug 與 identifier regex 相同，由 RegisterDtoValidationTest 覆蓋，此處不重複測。
+ * Locale 固定 zh-HK，對齊 {@code ValidationMessages_zh_HK}。
  */
 class ProjectDtoValidationTest {
 
@@ -23,9 +25,12 @@ class ProjectDtoValidationTest {
 
 		private static ValidatorFactory factory;
 		private static Validator validator;
+		private static Locale previousLocale;
 
 		@BeforeAll
 		static void setUpValidator() {
+				previousLocale = Locale.getDefault();
+				Locale.setDefault(Locale.forLanguageTag("zh-HK"));
 				factory = Validation.buildDefaultValidatorFactory();
 				validator = factory.getValidator();
 		}
@@ -33,6 +38,7 @@ class ProjectDtoValidationTest {
 		@AfterAll
 		static void tearDown() {
 				factory.close();
+				Locale.setDefault(previousLocale);
 		}
 
 		@Test

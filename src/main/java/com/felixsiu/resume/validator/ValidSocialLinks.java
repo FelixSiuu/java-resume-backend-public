@@ -14,7 +14,7 @@ import java.lang.annotation.*;
 public @interface ValidSocialLinks {
 		
 		// 可以在使用時指定錯誤訊息，並帶有預設值
-		String message() default "社交連結格式無效";
+		String message() default "{validation.socialLinks.invalid}";
 		
 		Class<?>[] groups() default {};
 		

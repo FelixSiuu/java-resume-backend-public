@@ -5,17 +5,17 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record LoginDto(
-				@NotBlank(message = "username 不能為空")
-				@Size(min = 3, max = 20, message = "username 長度必須在 3-20 個字元之間")
+				@NotBlank(message = "{validation.username.required}")
+				@Size(min = 3, max = 20, message = "{validation.username.size}")
 				@Pattern(
 								regexp = "^[a-zA-Z0-9_-]+$",
-								message = "username 只能包含英文字母、數字、底線或連字號"
+								message = "{validation.username.pattern}"
 				)
 				String username,
-				@NotBlank(message = "password 不能為空")
-				@Size(min = 6, max = 50, message = "password 長度必須在 6-50 個字元之間")
+				@NotBlank(message = "{validation.password.required}")
+				@Size(min = 6, max = 50, message = "{validation.password.size}")
 				String password,
-				@NotBlank(message = "captcha 不能為空")
+				@NotBlank(message = "{validation.captcha.required}")
 				String captcha,
 				Boolean rememberMe
 ) {

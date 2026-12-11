@@ -203,7 +203,7 @@ public class AuthService {
 		public String getUserId(String username) {
 				
 				if (!StringUtils.hasText(username)) {
-						throw new BusinessException(ErrorMap.INVALID_CREDENTIALS, "請輸入用戶名");
+						throw new BusinessException(ErrorMap.MISSING_PARAM);
 				}
 				
 				LambdaQueryWrapper<User> lambdaQueryWrapper = new LambdaQueryWrapper<>();
@@ -211,7 +211,7 @@ public class AuthService {
 				User user = userMapper.selectOne(lambdaQueryWrapper);
 				
 				if (user == null || user.getDeletedAt() != null) {
-						throw new BusinessException(ErrorMap.USER_NOT_FOUND, "用戶不存在");
+						throw new BusinessException(ErrorMap.USER_NOT_FOUND);
 				}
 				
 				return user.getId();
@@ -318,7 +318,7 @@ public class AuthService {
 						boolean isInsertSuccess = refreshTokenService.insert(newRefreshToken);
 						
 						if (!isInsertSuccess) {
-								throw new BusinessException(ErrorMap.REFRESH_TOKEN_WRITE_FAILED, "new refresh token 寫入失敗");
+								throw new BusinessException(ErrorMap.REFRESH_TOKEN_WRITE_FAILED);
 						}
 						
 						// tag existing refresh token revoked
@@ -390,7 +390,7 @@ public class AuthService {
 				boolean updateEmailStatusSuccess = accountBaseService.updateEmailByPK(userId, email, LocalDateTime.now());
 				
 				if (!updateEmailStatusSuccess) {
-						throw new BusinessException(ErrorMap.UPDATE_FAILED, "更新電子郵箱狀態失敗");
+						throw new BusinessException(ErrorMap.UPDATE_FAILED);
 				}
 				
 				return BaseVo.success(null);
@@ -476,7 +476,7 @@ public class AuthService {
 				}
 				
 				if (passwordEncoder.matches(dto.password(), foundUser.getPassword())) {
-						throw new BusinessException(ErrorMap.PASSWORD_UNCHANGED, "新舊密碼一致，不需要重置");
+						throw new BusinessException(ErrorMap.PASSWORD_UNCHANGED);
 				}
 				
 				String newPassword = passwordEncoder.encode(dto.password());
@@ -484,13 +484,13 @@ public class AuthService {
 				boolean isUpdateSuccess = accountBaseService.updatePasswordByPK(userId, newPassword);
 				
 				if (!isUpdateSuccess) {
-						throw new BusinessException(ErrorMap.UPDATE_FAILED, "更新密碼出現了錯誤");
+						throw new BusinessException(ErrorMap.UPDATE_FAILED);
 				}
 				
 				boolean updateHashUsedAtSuccess = emailTokenBaseService.updateHashUsedAt(validTokenHash.getTokenHash());
 				
 				if (!updateHashUsedAtSuccess) {
-						throw new BusinessException(ErrorMap.UPDATE_FAILED, "更新密碼出現了錯誤");
+						throw new BusinessException(ErrorMap.UPDATE_FAILED);
 				}
 				
 				invalidateSession(userId, response);

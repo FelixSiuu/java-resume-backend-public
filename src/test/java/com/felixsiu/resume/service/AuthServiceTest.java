@@ -182,8 +182,9 @@ class AuthServiceTest {
 				when(accountBaseService.countEmail("taken@example.com")).thenReturn(1L);
 				
 				assertThatThrownBy(() -> authService.register(dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("該電子郵箱已被佔用");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("EMAIL_TAKEN");
 				
 				verify(userMapper, never()).exists(any(LambdaQueryWrapper.class));
 				verify(userMapper, never()).insert(any(User.class));
@@ -199,8 +200,9 @@ class AuthServiceTest {
 				when(userMapper.exists(any(LambdaQueryWrapper.class))).thenReturn(true);
 				
 				assertThatThrownBy(() -> authService.register(dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("該用戶已存在");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("USERNAME_TAKEN");
 				
 				verify(userMapper, never()).insert(any(User.class));
 				verify(passwordEncoder, never()).encode(anyString());
@@ -217,8 +219,9 @@ class AuthServiceTest {
 				when(userMapper.insert(any(User.class))).thenReturn(0);
 				
 				assertThatThrownBy(() -> authService.register(dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("創建帳號失敗");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("ACCOUNT_CREATE_FAILED");
 				
 				verify(emailTokenService, never()).sendVerifyTokenEmail(anyString(), anyString(), any(EmailTokenMap.class));
 		}
@@ -233,8 +236,9 @@ class AuthServiceTest {
 				when(userMapper.insert(any(User.class))).thenReturn(1); // id 未回填
 				
 				assertThatThrownBy(() -> authService.register(dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("創建帳號失敗");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("ACCOUNT_CREATE_FAILED");
 				
 				verify(emailTokenService, never()).sendVerifyTokenEmail(anyString(), anyString(), any(EmailTokenMap.class));
 		}
@@ -295,8 +299,9 @@ class AuthServiceTest {
 				
 				// 執行 & 驗證
 				assertThatThrownBy(() -> authService.login(dto, httpSession, httpServletResponse))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("captcha 錯誤");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("INVALID_CAPTCHA");
 				
 				// 驗證：不應該查詢用戶
 				verify(userMapper, never()).selectOne(any(LambdaQueryWrapper.class));
@@ -312,8 +317,9 @@ class AuthServiceTest {
 				
 				// 執行 & 驗證
 				assertThatThrownBy(() -> authService.login(dto, httpSession, httpServletResponse))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("captcha 錯誤");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("INVALID_CAPTCHA");
 		}
 		
 		@Test
@@ -326,8 +332,9 @@ class AuthServiceTest {
 				
 				// 執行 & 驗證
 				assertThatThrownBy(() -> authService.login(dto, httpSession, httpServletResponse))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("username 或 password錯誤");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("INVALID_CREDENTIALS");
 		}
 		
 		@Test
@@ -342,8 +349,9 @@ class AuthServiceTest {
 				
 				// 執行 & 驗證
 				assertThatThrownBy(() -> authService.login(dto, httpSession, httpServletResponse))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("username 或 password錯誤");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("INVALID_CREDENTIALS");
 		}
 		
 		@Test
@@ -355,8 +363,9 @@ class AuthServiceTest {
 				when(userMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(deletedUser);
 				
 				assertThatThrownBy(() -> authService.login(dto, httpSession, httpServletResponse))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("username 或 password錯誤");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("INVALID_CREDENTIALS");
 				
 				verify(passwordEncoder, never()).matches(anyString(), anyString());
 				verify(refreshTokenService, never()).insert(any());
@@ -436,7 +445,6 @@ class AuthServiceTest {
 								.satisfies(ex -> {
 										BusinessException be = (BusinessException) ex;
 										assertThat(be.getCode()).isEqualTo(ErrorMap.UNAUTHORIZED.getCode());
-										assertThat(be.getMessage()).contains("已過期");
 								});
 				verify(refreshTokenService, never()).selectOneByHash(anyString());
 				verify(cookieService, never()).writeTokenToCookie(any(), any(), any(), any(), any(), any(), any());
@@ -453,7 +461,6 @@ class AuthServiceTest {
 								.satisfies(ex -> {
 										BusinessException be = (BusinessException) ex;
 										assertThat(be.getCode()).isEqualTo(ErrorMap.UNAUTHORIZED.getCode());
-										assertThat(be.getMessage()).contains("已過期");
 								});
 				verify(refreshTokenService, never()).insert(any());
 				verify(cookieService, never()).writeTokenToCookie(any(), any(), any(), any(), any(), any(), any());
@@ -478,7 +485,6 @@ class AuthServiceTest {
 								.satisfies(ex -> {
 										BusinessException be = (BusinessException) ex;
 										assertThat(be.getCode()).isEqualTo(ErrorMap.FORBIDDEN.getCode());
-										assertThat(be.getMessage()).contains("未經授權");
 								});
 				verify(refreshTokenService).revokeAllByUserId(userId);
 				verify(refreshTokenService, never()).insert(any());
@@ -503,7 +509,6 @@ class AuthServiceTest {
 								.satisfies(ex -> {
 										BusinessException be = (BusinessException) ex;
 										assertThat(be.getCode()).isEqualTo(ErrorMap.UNAUTHORIZED.getCode());
-										assertThat(be.getMessage()).contains("已過期");
 								});
 				verify(refreshTokenService, never()).insert(any());
 				verify(cookieService, never()).writeTokenToCookie(any(), any(), any(), any(), any(), any(), any());
@@ -522,8 +527,9 @@ class AuthServiceTest {
 				when(userMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(null);
 				
 				assertThatThrownBy(() -> authService.refreshToken(httpServletRequest, httpServletResponse))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("找不到該用戶");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("USER_NOT_FOUND");
 				
 				verify(refreshTokenService, never()).insert(any());
 				verify(cookieService, never()).writeTokenToCookie(any(), any(), any(), any(), any(), any(), any());
@@ -544,8 +550,9 @@ class AuthServiceTest {
 								.thenReturn(createUser(userId, "felix", "encoded", LocalDateTime.now().minusDays(1)));
 				
 				assertThatThrownBy(() -> authService.refreshToken(httpServletRequest, httpServletResponse))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("找不到該用戶");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("USER_NOT_FOUND");
 				
 				verify(refreshTokenService, never()).insert(any());
 				verify(cookieService, never()).writeTokenToCookie(any(), any(), any(), any(), any(), any(), any());
@@ -671,7 +678,6 @@ class AuthServiceTest {
 								.satisfies(ex -> {
 										BusinessException be = (BusinessException) ex;
 										assertThat(be.getCode()).isEqualTo(ErrorMap.FORBIDDEN.getCode());
-										assertThat(be.getMessage()).contains("未經授權");
 								});
 				verify(refreshTokenService).revokeAllByUserId(userId);
 				verify(cookieService, never()).writeTokenToCookie(any(), any(), any(), any(), any(), any(), any());
@@ -692,8 +698,9 @@ class AuthServiceTest {
 				when(refreshTokenService.insert(any())).thenReturn(false);
 				
 				assertThatThrownBy(() -> authService.refreshToken(httpServletRequest, httpServletResponse))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("new refresh token 寫入失敗");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("REFRESH_TOKEN_WRITE_FAILED");
 				
 				verify(refreshTokenService, never()).revokeIfActive(any(), any());
 				verify(cookieService, never()).writeTokenToCookie(any(), any(), any(), any(), any(), any(), any());
@@ -716,8 +723,9 @@ class AuthServiceTest {
 		@Test
 		void getUserId_shouldThrow_whenUsernameBlank() {
 				assertThatThrownBy(() -> authService.getUserId("  "))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("請輸入用戶名");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("MISSING_PARAM");
 				
 				verify(userMapper, never()).selectOne(any(LambdaQueryWrapper.class));
 		}
@@ -727,8 +735,9 @@ class AuthServiceTest {
 				when(userMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(null);
 				
 				assertThatThrownBy(() -> authService.getUserId("unknown"))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("用戶不存在");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("USER_NOT_FOUND");
 		}
 		
 		@Test
@@ -737,8 +746,9 @@ class AuthServiceTest {
 				when(userMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(deletedUser);
 				
 				assertThatThrownBy(() -> authService.getUserId("felix"))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("用戶不存在");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("USER_NOT_FOUND");
 		}
 		
 		// ============================================================
@@ -778,8 +788,9 @@ class AuthServiceTest {
 								.thenThrow(new BusinessException(ErrorMap.TOKEN_EMPTY));
 				
 				assertThatThrownBy(() -> authService.verifyEmail(new ValidateEmailTokenDto("  ")))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("token不能為空");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("TOKEN_EMPTY");
 				
 				verify(emailTokenService).findValidEmailToken("  ", purposeVerifyEmail);
 				verify(accountBaseService, never()).selectByPK(anyString());
@@ -793,8 +804,9 @@ class AuthServiceTest {
 								.thenThrow(new BusinessException(ErrorMap.INVALID_TOKEN));
 				
 				assertThatThrownBy(() -> authService.verifyEmail(new ValidateEmailTokenDto(rawToken)))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("token 無效或已失效");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("INVALID_TOKEN");
 				
 				verify(accountBaseService, never()).selectByPK(anyString());
 				verify(emailTokenBaseService, never()).updateHashUsedAt(anyString());
@@ -816,8 +828,9 @@ class AuthServiceTest {
 				when(accountBaseService.selectByPK(userId)).thenReturn(null);
 				
 				assertThatThrownBy(() -> authService.verifyEmail(new ValidateEmailTokenDto(rawToken)))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("token 無效或已失效");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("INVALID_TOKEN");
 				
 				verify(emailTokenBaseService, never()).updateHashUsedAt(anyString());
 				verify(accountBaseService, never()).updateEmailByPK(anyString(), anyString(), any());
@@ -841,8 +854,9 @@ class AuthServiceTest {
 				when(accountBaseService.selectByPK(userId)).thenReturn(user);
 				
 				assertThatThrownBy(() -> authService.verifyEmail(new ValidateEmailTokenDto(rawToken)))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("token 無效或已失效");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("INVALID_TOKEN");
 				
 				verify(emailTokenBaseService, never()).updateHashUsedAt(anyString());
 				verify(accountBaseService, never()).updateEmailByPK(anyString(), anyString(), any());
@@ -866,8 +880,9 @@ class AuthServiceTest {
 				when(accountBaseService.selectByPK(userId)).thenReturn(user);
 				
 				assertThatThrownBy(() -> authService.verifyEmail(new ValidateEmailTokenDto(rawToken)))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("token 無效或已失效");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("INVALID_TOKEN");
 				
 				verify(emailTokenBaseService, never()).updateHashUsedAt(anyString());
 		}
@@ -892,8 +907,9 @@ class AuthServiceTest {
 				when(emailTokenBaseService.updateHashUsedAt(tokenHash)).thenReturn(false);
 				
 				assertThatThrownBy(() -> authService.verifyEmail(new ValidateEmailTokenDto(rawToken)))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("驗證電子郵箱出現了錯誤");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("EMAIL_VERIFY_FAILED");
 				
 				verify(accountBaseService, never()).updateEmailByPK(anyString(), anyString(), any());
 		}
@@ -919,8 +935,9 @@ class AuthServiceTest {
 				when(accountBaseService.updateEmailByPK(eq(userId), eq(email), any(LocalDateTime.class))).thenReturn(false);
 				
 				assertThatThrownBy(() -> authService.verifyEmail(new ValidateEmailTokenDto(rawToken)))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("更新電子郵箱狀態失敗");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("UPDATE_FAILED");
 		}
 		
 		// ============================================================
@@ -935,8 +952,9 @@ class AuthServiceTest {
 								httpSession,
 								new ForgotPasswordDto("felix@example.com", "WRONG")
 				))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("captcha 錯誤");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("INVALID_CAPTCHA");
 				
 				verify(myRedisTemplate, never()).getExpire(anyString(), any());
 				verify(accountBaseService, never()).selectByVerifiedEmail(anyString());
@@ -952,8 +970,9 @@ class AuthServiceTest {
 								httpSession,
 								new ForgotPasswordDto("felix@example.com", "ABC123")
 				))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("captcha 錯誤");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("INVALID_CAPTCHA");
 				
 				verify(myRedisTemplate, never()).getExpire(anyString(), any());
 				verify(emailTokenService, never()).sendVerifyTokenEmail(anyString(), anyString(), any());
@@ -975,7 +994,6 @@ class AuthServiceTest {
 								.satisfies(ex -> {
 										BusinessException be = (BusinessException) ex;
 										assertThat(be.getCode()).isEqualTo(ErrorMap.RATE_LIMITED.getCode());
-										assertThat(be.getMessage()).contains("Too many requests");
 										assertThat(be.getData()).isInstanceOf(CoolDownVo.class);
 										assertThat(((CoolDownVo) be.getData()).getCd()).isEqualTo(42L);
 								});
@@ -1107,8 +1125,9 @@ class AuthServiceTest {
 								new ResetPasswordDto("  ", "newPass123"),
 								httpServletResponse
 				))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("token不能為空");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("TOKEN_EMPTY");
 				
 				verify(emailTokenService).findValidEmailToken("  ", purposeReset);
 				verify(cookieService, never()).clearTokenCookies(any());
@@ -1125,8 +1144,9 @@ class AuthServiceTest {
 								new ResetPasswordDto(rawToken, "newPass123"),
 								httpServletResponse
 				))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("token 無效或已失效");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("INVALID_TOKEN");
 				
 				verify(accountBaseService, never()).selectByPK(anyString());
 				verify(accountBaseService, never()).updatePasswordByPK(anyString(), anyString());
@@ -1153,8 +1173,9 @@ class AuthServiceTest {
 								new ResetPasswordDto(rawToken, "newPass123"),
 								httpServletResponse
 				))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("token 無效或已失效");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("INVALID_TOKEN");
 				
 				verify(accountBaseService, never()).updatePasswordByPK(anyString(), anyString());
 				verify(emailTokenBaseService, never()).updateHashUsedAt(anyString());
@@ -1184,8 +1205,9 @@ class AuthServiceTest {
 								new ResetPasswordDto(rawToken, rawPassword),
 								httpServletResponse
 				))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("新舊密碼一致");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("PASSWORD_UNCHANGED");
 				
 				verify(passwordEncoder, never()).encode(anyString());
 				verify(accountBaseService, never()).updatePasswordByPK(anyString(), anyString());
@@ -1219,8 +1241,9 @@ class AuthServiceTest {
 								new ResetPasswordDto(rawToken, rawPassword),
 								httpServletResponse
 				))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("更新密碼出現了錯誤");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("UPDATE_FAILED");
 				
 				verify(emailTokenBaseService, never()).updateHashUsedAt(anyString());
 				verify(cookieService, never()).clearTokenCookies(any());
@@ -1253,8 +1276,9 @@ class AuthServiceTest {
 								new ResetPasswordDto(rawToken, rawPassword),
 								httpServletResponse
 				))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("更新密碼出現了錯誤");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("UPDATE_FAILED");
 				
 				verify(cookieService, never()).clearTokenCookies(any());
 				verify(refreshTokenService, never()).revokeAllByUserId(anyString());
@@ -1295,8 +1319,9 @@ class AuthServiceTest {
 								.thenThrow(new BusinessException(ErrorMap.TOKEN_EMPTY));
 				
 				assertThatThrownBy(() -> authService.validateResetToken(new ValidateEmailTokenDto("  ")))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("token不能為空");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("TOKEN_EMPTY");
 				
 				verify(emailTokenService).findValidEmailToken("  ", purposeReset);
 				verify(accountBaseService, never()).selectByPK(anyString());
@@ -1309,8 +1334,9 @@ class AuthServiceTest {
 								.thenThrow(new BusinessException(ErrorMap.INVALID_TOKEN));
 				
 				assertThatThrownBy(() -> authService.validateResetToken(new ValidateEmailTokenDto(rawToken)))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("token 無效或已失效");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("INVALID_TOKEN");
 				
 				verify(accountBaseService, never()).selectByPK(anyString());
 				verify(emailTokenBaseService, never()).updateHashUsedAt(anyString());
@@ -1330,8 +1356,9 @@ class AuthServiceTest {
 				when(accountBaseService.selectByPK(userId)).thenReturn(null);
 				
 				assertThatThrownBy(() -> authService.validateResetToken(new ValidateEmailTokenDto(rawToken)))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("token 無效或已失效");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("INVALID_TOKEN");
 				
 				verify(emailTokenBaseService, never()).updateHashUsedAt(anyString());
 		}
@@ -1376,7 +1403,6 @@ class AuthServiceTest {
 								.satisfies(ex -> {
 										BusinessException be = (BusinessException) ex;
 										assertThat(be.getCode()).isEqualTo(ErrorMap.RATE_LIMITED.getCode());
-										assertThat(be.getMessage()).contains("Too many requests");
 										assertThat(be.getData()).isInstanceOf(CoolDownVo.class);
 										CoolDownVo coolDownVo = (CoolDownVo) be.getData();
 										assertThat(coolDownVo.getCd()).isEqualTo(42L);
@@ -1397,8 +1423,9 @@ class AuthServiceTest {
 				when(accountBaseService.selectByPK(userId)).thenReturn(null);
 				
 				assertThatThrownBy(() -> authService.getDeleteToken(userId))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("找不到該用戶");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("USER_NOT_FOUND");
 				
 				verify(emailTokenService, never()).sendVerifyTokenEmail(anyString(), anyString(), any());
 				verify(myRedisTemplate, never()).set(anyString(), any(), anyLong(), any());
@@ -1417,8 +1444,9 @@ class AuthServiceTest {
 				when(accountBaseService.selectByPK(userId)).thenReturn(user);
 				
 				assertThatThrownBy(() -> authService.getDeleteToken(userId))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("請先綁定電子郵箱");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("EMAIL_MISSING");
 				
 				verify(emailTokenService, never()).sendVerifyTokenEmail(anyString(), anyString(), any());
 				verify(myRedisTemplate, never()).set(anyString(), any(), anyLong(), any());
@@ -1438,8 +1466,9 @@ class AuthServiceTest {
 				when(accountBaseService.selectByPK(userId)).thenReturn(user);
 				
 				assertThatThrownBy(() -> authService.getDeleteToken(userId))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("未驗證");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("EMAIL_NOT_VERIFIED");
 				
 				verify(emailTokenService, never()).sendVerifyTokenEmail(anyString(), anyString(), any());
 				verify(myRedisTemplate, never()).set(anyString(), any(), anyLong(), any());

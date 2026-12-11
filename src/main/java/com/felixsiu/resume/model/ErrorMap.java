@@ -4,8 +4,7 @@ import lombok.Getter;
 import org.springframework.http.HttpStatus;
 
 /**
- * 業務錯誤目錄：HTTP 狀態碼 + 機器可讀 code + 預設訊息。
- * 拋例外時可覆寫 message，並可選附帶 response data（例如 CoolDownVo）。
+ * 業務錯誤目錄：HTTP 狀態碼 + 機器可讀 code。
  */
 @Getter
 public enum ErrorMap {
@@ -67,7 +66,12 @@ public enum ErrorMap {
 		EMAIL_VERIFY_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "EMAIL_VERIFY_FAILED", "驗證電子郵箱出現了錯誤"),
 		CAPTCHA_GENERATE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "CAPTCHA_GENERATE_FAILED", "驗證碼生成失敗，請重新整理頁面！"),
 		INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "系統未知錯誤，請聯繫管理員"),
-		COMPRESSED_FILE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "COMPRESSED_FILE_FAILED", "文件處理失敗");
+		COMPRESSED_FILE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "COMPRESSED_FILE_FAILED", "文件處理失敗"),
+		PROJECT_UPDATE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "PROJECT_UPDATE_FAILED", "更新項目失敗"),
+		PROJECT_DETAIL_UPDATE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "PROJECT_DETAIL_UPDATE_FAILED", "更新項目細節失敗"),
+		PROJECT_STACKS_UPDATE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "PROJECT_STACKS_UPDATE_FAILED", "更新項目技術棧失敗"),
+		PROJECT_SORT_UPDATE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "PROJECT_SORT_UPDATE_FAILED", "更新排序失敗"),
+		;
 		
 		private final HttpStatus status;
 		/**

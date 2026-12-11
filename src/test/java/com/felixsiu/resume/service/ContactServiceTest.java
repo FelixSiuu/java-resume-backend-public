@@ -1,5 +1,6 @@
 package com.felixsiu.resume.service;
 
+import com.felixsiu.resume.exception.BusinessException;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.felixsiu.resume.model.dto.ContactDto;
@@ -231,8 +232,9 @@ class ContactServiceTest {
 		void updateContact_shouldThrowException_whenDtoIsNull() {
 				// 執行 & 驗證
 				assertThatThrownBy(() -> contactService.updateContact(userId, null))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("參數缺失");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("MISSING_PARAM");
 				
 				verify(contactMapper, never()).selectOne(any(LambdaQueryWrapper.class));
 				verify(contactMapper, never()).insert(any(Contact.class));
@@ -250,8 +252,9 @@ class ContactServiceTest {
 				
 				// 執行 & 驗證
 				assertThatThrownBy(() -> contactService.updateContact(userId, dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("修改失敗");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("CONTENT_UNCHANGED");
 				
 				verify(contactMapper, times(1)).insert(any(Contact.class));
 				verify(contactMapper, never()).updateById(any(Contact.class));
@@ -269,8 +272,9 @@ class ContactServiceTest {
 				
 				// 執行 & 驗證
 				assertThatThrownBy(() -> contactService.updateContact(userId, dto))
-								.isInstanceOf(RuntimeException.class)
-								.hasMessageContaining("修改失敗");
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("CONTENT_UNCHANGED");
 				
 				verify(contactMapper, times(1)).updateById(any(Contact.class));
 				verify(contactMapper, never()).insert(any(Contact.class));

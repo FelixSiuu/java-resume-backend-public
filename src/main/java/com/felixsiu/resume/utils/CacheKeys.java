@@ -42,6 +42,10 @@ public class CacheKeys {
 				return PREFIX + "delete-token:" + userId;
 		}
 		
+		public static String contactMessage(String email) {
+				return PREFIX + "contact-message:" + email;
+		}
+		
 		/**
 		 * 獲取某个用户的所有缓存 key
 		 */

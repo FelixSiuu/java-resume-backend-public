@@ -5,14 +5,14 @@ import jakarta.validation.constraints.NotBlank;
 import java.util.List;
 
 public record WorkingExpDto(
-				@NotBlank(message = "startDate 不能為空")
+				@NotBlank(message = "{validation.startDate.required}")
 				String startDate,
 				String endDate,
-				@NotBlank(message = "jobTitle 不能為空")
+				@NotBlank(message = "{validation.jobTitle.required}")
 				String jobTitle,
-				@NotBlank(message = "company 不能為空")
+				@NotBlank(message = "{validation.company.required}")
 				String company,
-				@NotBlank(message = "location 不能為空")
+				@NotBlank(message = "{validation.location.required}")
 				String location,
 				List<KeyRespDto> keyResponsibilities
 ) {

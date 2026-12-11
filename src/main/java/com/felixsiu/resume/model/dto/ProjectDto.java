@@ -7,21 +7,21 @@ import jakarta.validation.constraints.Pattern;
 import java.util.List;
 
 public record ProjectDto(
-				@NotBlank(message = "slug 不能為 null")
+				@NotBlank(message = "{validation.slug.required}")
 				@Pattern(
 								regexp = "^[a-zA-Z0-9_-]+$",
-								message = "slug 只能包含英文字母、數字、底線或連字號"
+								message = "{validation.slug.pattern}"
 				)
 				String slug,
-				@NotBlank(message = "name 不能為 null")
+				@NotBlank(message = "{validation.project.name.required}")
 				String name,
-				@NotBlank(message = "value 不能為 null")
+				@NotBlank(message = "{validation.project.value.required}")
 				String value,
-				@NotBlank(message = "summary 不能為 null")
+				@NotBlank(message = "{validation.summary.required}")
 				String summary,
-				@NotNull(message = "featured 不能為 null")
+				@NotNull(message = "{validation.featured.required}")
 				Boolean featured,
-				@NotNull(message = "stacks 不能為 null")
+				@NotNull(message = "{validation.stacks.required}")
 				List<ProjectStackDto> stacks,
 				String role,
 				String duration,
@@ -30,12 +30,12 @@ public record ProjectDto(
 				String impact,
 				@Pattern(
 								regexp = "^https?://[\\w.-]+(?:\\.[\\w.-]+)+[\\w\\-._~:/?#\\[\\]@!$&'()*+,;=]*$",
-								message = "請輸入有效的網址（必須以 http:// 或 https:// 開頭）"
+								message = "{validation.url.invalid}"
 				)
 				String liveUrl,
 				@Pattern(
 								regexp = "^https?://[\\w.-]+(?:\\.[\\w.-]+)+[\\w\\-._~:/?#\\[\\]@!$&'()*+,;=]*$",
-								message = "請輸入有效的網址（必須以 http:// 或 https:// 開頭）"
+								message = "{validation.url.invalid}"
 				)
 				String repoUrl
 ) {
