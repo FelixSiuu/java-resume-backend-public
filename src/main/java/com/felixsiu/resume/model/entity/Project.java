@@ -14,8 +14,14 @@ public class Project {
 		private String slug;
 		private Integer sortOrder;
 		private String name;
+		private String nameZhHk;
+		private String nameZhCn;
 		private String value;
+		private String valueZhHk;
+		private String valueZhCn;
 		private String summary;
+		private String summaryZhHk;
+		private String summaryZhCn;
 		private Boolean featured;
 		@TableField(updateStrategy = FieldStrategy.NEVER, insertStrategy = FieldStrategy.NEVER)
 		private LocalDateTime createTime;

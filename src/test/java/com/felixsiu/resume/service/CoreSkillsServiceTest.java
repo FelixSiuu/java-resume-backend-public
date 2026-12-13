@@ -65,7 +65,7 @@ class CoreSkillsServiceTest {
 		}
 		
 		private SkillDto createSkillDto(String summary, String details) {
-				return new SkillDto(summary, details);
+				return new SkillDto(summary, null, null, details, null, null);
 		}
 		
 		// ============================================================

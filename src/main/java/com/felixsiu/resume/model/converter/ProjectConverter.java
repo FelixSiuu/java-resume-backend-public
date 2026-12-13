@@ -81,8 +81,14 @@ public class ProjectConverter {
 				projectEntity.setSlug(dto.slug());
 				projectEntity.setSortOrder(sortOrder);
 				projectEntity.setName(dto.name());
+				projectEntity.setNameZhHk(dto.nameZhHk());
+				projectEntity.setNameZhCn(dto.nameZhCn());
 				projectEntity.setValue(dto.value());
+				projectEntity.setValueZhHk(dto.valueZhHk());
+				projectEntity.setValueZhCn(dto.valueZhCn());
 				projectEntity.setSummary(dto.summary());
+				projectEntity.setSummaryZhHk(dto.summaryZhHk());
+				projectEntity.setSummaryZhCn(dto.summaryZhCn());
 				projectEntity.setFeatured(dto.featured());
 				return projectEntity;
 		}
@@ -98,10 +104,20 @@ public class ProjectConverter {
 				ProjectDetail projectDetailEntity = new ProjectDetail();
 				projectDetailEntity.setProjectId(projectId);
 				projectDetailEntity.setRole(dto.role());
+				projectDetailEntity.setRoleZhHk(dto.roleZhHk());
+				projectDetailEntity.setRoleZhCn(dto.roleZhCn());
 				projectDetailEntity.setDuration(dto.duration());
+				projectDetailEntity.setDurationZhHk(dto.durationZhHk());
+				projectDetailEntity.setDurationZhCn(dto.durationZhCn());
 				projectDetailEntity.setChallenge(dto.challenge());
+				projectDetailEntity.setChallengeZhHk(dto.challengeZhHk());
+				projectDetailEntity.setChallengeZhCn(dto.challengeZhCn());
 				projectDetailEntity.setSolution(dto.solution());
+				projectDetailEntity.setSolutionZhHk(dto.solutionZhHk());
+				projectDetailEntity.setSolutionZhCn(dto.solutionZhCn());
 				projectDetailEntity.setImpact(dto.impact());
+				projectDetailEntity.setImpactZhHk(dto.impactZhHk());
+				projectDetailEntity.setImpactZhCn(dto.impactZhCn());
 				projectDetailEntity.setLiveUrl(dto.liveUrl());
 				projectDetailEntity.setRepoUrl(dto.repoUrl());
 				return projectDetailEntity;

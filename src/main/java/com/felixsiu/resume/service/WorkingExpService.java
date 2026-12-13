@@ -185,7 +185,11 @@ public class WorkingExpService {
 								KeyResponsibilities kR = new KeyResponsibilities();
 								kR.setWorkingId(id);
 								kR.setTitle(kRDto.title());
+								kR.setTitleZhHk(kRDto.titleZhHk());
+								kR.setTitleZhCn(kRDto.titleZhCn());
 								kR.setResponsibility(kRDto.responsibility());
+								kR.setResponsibilityZhHk(kRDto.responsibilityZhHk());
+								kR.setResponsibilityZhCn(kRDto.responsibilityZhCn());
 								kR.setUserId(userId);
 								return kR;
 						}).toList();
@@ -199,8 +203,14 @@ public class WorkingExpService {
 				wE.setStartDate(workingExpDto.startDate());
 				wE.setEndDate(workingExpDto.endDate());
 				wE.setJobTitle(workingExpDto.jobTitle());
+				wE.setJobTitleZhHk(workingExpDto.jobTitleZhHk());
+				wE.setJobTitleZhCn(workingExpDto.jobTitleZhCn());
 				wE.setCompany(workingExpDto.company());
+				wE.setCompanyZhHk(workingExpDto.companyZhHk());
+				wE.setCompanyZhCn(workingExpDto.companyZhCn());
 				wE.setLocation(workingExpDto.location());
+				wE.setLocationZhHk(workingExpDto.locationZhHk());
+				wE.setLocationZhCn(workingExpDto.locationZhCn());
 				wE.setUserId(userId);
 				int updateWERes = workingExperienceMapper.updateById(wE);
 				if (updateWERes == 0) {
@@ -227,8 +237,14 @@ public class WorkingExpService {
 				wE.setStartDate(workingExpDto.startDate());
 				wE.setEndDate(workingExpDto.endDate());
 				wE.setJobTitle(workingExpDto.jobTitle());
+				wE.setJobTitleZhHk(workingExpDto.jobTitleZhHk());
+				wE.setJobTitleZhCn(workingExpDto.jobTitleZhCn());
 				wE.setCompany(workingExpDto.company());
+				wE.setCompanyZhHk(workingExpDto.companyZhHk());
+				wE.setCompanyZhCn(workingExpDto.companyZhCn());
 				wE.setLocation(workingExpDto.location());
+				wE.setLocationZhHk(workingExpDto.locationZhHk());
+				wE.setLocationZhCn(workingExpDto.locationZhCn());
 				wE.setUserId(userId);
 				int updateWERes = workingExperienceMapper.insert(wE);
 				if (updateWERes == 0) {
@@ -242,7 +258,11 @@ public class WorkingExpService {
 								KeyResponsibilities kR = new KeyResponsibilities();
 								kR.setWorkingId(newWorkingId);
 								kR.setTitle(kRDto.title());
+								kR.setTitleZhHk(kRDto.titleZhHk());
+								kR.setTitleZhCn(kRDto.titleZhCn());
 								kR.setResponsibility(kRDto.responsibility());
+								kR.setResponsibilityZhHk(kRDto.responsibilityZhHk());
+								kR.setResponsibilityZhCn(kRDto.responsibilityZhCn());
 								kR.setUserId(userId);
 								return kR;
 						}).toList();

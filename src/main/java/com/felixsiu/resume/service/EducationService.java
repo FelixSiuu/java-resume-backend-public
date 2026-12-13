@@ -85,9 +85,17 @@ public class EducationService {
 				education.setStartDate(eduDto.startDate());
 				education.setEndDate(eduDto.endDate());
 				education.setInstitution(eduDto.institution());
+				education.setInstitutionZhHk(eduDto.institutionZhHk());
+				education.setInstitutionZhCn(eduDto.institutionZhCn());
 				education.setMajor(eduDto.major());
+				education.setMajorZhHk(eduDto.majorZhHk());
+				education.setMajorZhCn(eduDto.majorZhCn());
 				education.setLocation(eduDto.location());
+				education.setLocationZhHk(eduDto.locationZhHk());
+				education.setLocationZhCn(eduDto.locationZhCn());
 				education.setDegree(eduDto.degree());
+				education.setDegreeZhHk(eduDto.degreeZhHk());
+				education.setDegreeZhCn(eduDto.degreeZhCn());
 				education.setUserId(userId);
 				
 				int res = educationMapper.updateById(education);
@@ -114,9 +122,17 @@ public class EducationService {
 				education.setStartDate(eduDto.startDate());
 				education.setEndDate(eduDto.endDate());
 				education.setInstitution(eduDto.institution());
+				education.setInstitutionZhHk(eduDto.institutionZhHk());
+				education.setInstitutionZhCn(eduDto.institutionZhCn());
 				education.setMajor(eduDto.major());
+				education.setMajorZhHk(eduDto.majorZhHk());
+				education.setMajorZhCn(eduDto.majorZhCn());
 				education.setLocation(eduDto.location());
+				education.setLocationZhHk(eduDto.locationZhHk());
+				education.setLocationZhCn(eduDto.locationZhCn());
 				education.setDegree(eduDto.degree());
+				education.setDegreeZhHk(eduDto.degreeZhHk());
+				education.setDegreeZhCn(eduDto.degreeZhCn());
 				education.setUserId(userId);
 				
 				int res = educationMapper.insert(education);

@@ -84,7 +84,11 @@ public class CoreSkillsService {
 				coreSkills.setId(id);
 				coreSkills.setUserId(userId);
 				coreSkills.setSummary(summary);
+				coreSkills.setSummaryZhHk(skillDto.summaryZhHk());
+				coreSkills.setSummaryZhCn(skillDto.summaryZhCn());
 				coreSkills.setDetails(details);
+				coreSkills.setDetailsZhHk(skillDto.detailsZhHk());
+				coreSkills.setDetailsZhCn(skillDto.detailsZhCn());
 				
 				int res = coreSkillsMapper.updateById(coreSkills);
 				
@@ -130,7 +134,11 @@ public class CoreSkillsService {
 				CoreSkills coreSkills = new CoreSkills();
 				coreSkills.setUserId(userId);
 				coreSkills.setSummary(summary);
+				coreSkills.setSummaryZhHk(skillDto.summaryZhHk());
+				coreSkills.setSummaryZhCn(skillDto.summaryZhCn());
 				coreSkills.setDetails(details);
+				coreSkills.setDetailsZhHk(skillDto.detailsZhHk());
+				coreSkills.setDetailsZhCn(skillDto.detailsZhCn());
 				
 				int res = coreSkillsMapper.insert(coreSkills);
 				

@@ -6,7 +6,7 @@
 Cookie）+ XSRF、Spring Mail（SMTP 郵箱驗證／忘記密碼／刪除帳號確認碼／公開留言通知站主）、Alibaba Cloud OSS（頭像／專案封面物件儲存，
 `alibabacloud-oss-v2`）、Tinify／TinyPNG API（專案封面超限壓縮，`com.tinify:tinify`）、Spring Boot Actuator（獨立管理埠）。
 
-版本：`2.7.0`
+版本：`2.9.0`
 
 ---
 

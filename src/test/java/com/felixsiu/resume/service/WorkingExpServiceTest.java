@@ -74,12 +74,12 @@ class WorkingExpServiceTest {
 		}
 		
 		private KeyRespDto createKeyRespDto(Integer workingId, String title, String responsibility) {
-				return new KeyRespDto(workingId, title, responsibility);
+				return new KeyRespDto(workingId, title, null, null, responsibility, null, null);
 		}
 		
 		private WorkingExpDto createWorkingExpDto(String startDate, String endDate, String jobTitle,
-		                                          String company, String location, List<KeyRespDto> responsibilities) {
-				return new WorkingExpDto(startDate, endDate, jobTitle, company, location, responsibilities);
+																							String company, String location, List<KeyRespDto> responsibilities) {
+				return new WorkingExpDto(startDate, endDate, jobTitle, null, null, company, null, null, location, null, null, responsibilities);
 		}
 		
 		// ============================================================

@@ -150,7 +150,7 @@ class ProjectImagesServiceTest {
 				when(projectBaseService.selectOneBySlug(userId, slug)).thenReturn(null);
 				
 				assertThatThrownBy(() -> projectImagesService.uploadHeroImage(
-								userId, slug, jpegFile("x".getBytes(StandardCharsets.UTF_8)), new ProjectImageDto("c")
+								userId, slug, jpegFile("x".getBytes(StandardCharsets.UTF_8)), new ProjectImageDto("c", null, null)
 				))
 								.isInstanceOf(BusinessException.class)
 								.extracting(ex -> ((BusinessException) ex).getError())
@@ -291,7 +291,7 @@ class ProjectImagesServiceTest {
 				when(projectImagesBaseService.insertHeroImage(any(ProjectImage.class))).thenReturn(true);
 				
 				BaseVo<Void> result = projectImagesService.uploadHeroImage(
-								userId, slug, file, new ProjectImageDto("caption")
+								userId, slug, file, new ProjectImageDto("caption", null, null)
 				);
 				
 				assertThat(result.getIsSuccess()).isTrue();
@@ -445,7 +445,7 @@ class ProjectImagesServiceTest {
 				when(projectBaseService.selectOneBySlug(userId, slug)).thenReturn(null);
 				
 				assertThatThrownBy(() -> projectImagesService.updateHeroCaption(
-								userId, slug, new ProjectImageDto("caption")
+								userId, slug, new ProjectImageDto("caption", null, null)
 				))
 								.isInstanceOf(BusinessException.class)
 								.extracting(ex -> ((BusinessException) ex).getError())
@@ -460,27 +460,27 @@ class ProjectImagesServiceTest {
 				when(projectImagesBaseService.getHeroImage(10)).thenReturn(null);
 				
 				assertThatThrownBy(() -> projectImagesService.updateHeroCaption(
-								userId, slug, new ProjectImageDto("caption")
+								userId, slug, new ProjectImageDto("caption", null, null)
 				))
 								.isInstanceOf(BusinessException.class)
 								.extracting(ex -> ((BusinessException) ex).getError())
 								.isEqualTo(ErrorMap.NO_HERO_IMAGE);
 				
-				verify(projectImagesBaseService, never()).updateHeroCaption(anyInt(), any());
+				verify(projectImagesBaseService, never()).updateHeroCaption(anyInt(), any(), any(), any());
 		}
 		
 		@Test
 		void updateHeroCaption_shouldPersistCaption() {
 				when(projectBaseService.selectOneBySlug(userId, slug)).thenReturn(project(10));
 				when(projectImagesBaseService.getHeroImage(10)).thenReturn(hero(1, 10, "path.jpeg"));
-				when(projectImagesBaseService.updateHeroCaption(1, "new caption")).thenReturn(true);
+				when(projectImagesBaseService.updateHeroCaption(1, "new caption", null, null)).thenReturn(true);
 				
 				BaseVo<Void> result = projectImagesService.updateHeroCaption(
-								userId, slug, new ProjectImageDto("new caption")
+								userId, slug, new ProjectImageDto("new caption", null, null)
 				);
 				
 				assertThat(result.getIsSuccess()).isTrue();
-				verify(projectImagesBaseService).updateHeroCaption(1, "new caption");
+				verify(projectImagesBaseService).updateHeroCaption(1, "new caption", null, null);
 				verifyNoInteractions(ossStorageService);
 		}
 		
@@ -488,15 +488,15 @@ class ProjectImagesServiceTest {
 		void updateHeroCaption_shouldStoreNull_whenCaptionNullOrBlank() {
 				when(projectBaseService.selectOneBySlug(userId, slug)).thenReturn(project(10));
 				when(projectImagesBaseService.getHeroImage(10)).thenReturn(hero(1, 10, "path.jpeg"));
-				when(projectImagesBaseService.updateHeroCaption(1, null)).thenReturn(true);
+				when(projectImagesBaseService.updateHeroCaption(1, null, null, null)).thenReturn(true);
 				
-				assertThat(projectImagesService.updateHeroCaption(userId, slug, new ProjectImageDto(null)).getIsSuccess())
+				assertThat(projectImagesService.updateHeroCaption(userId, slug, new ProjectImageDto(null, null, null)).getIsSuccess())
 								.isTrue();
-				assertThat(projectImagesService.updateHeroCaption(userId, slug, new ProjectImageDto("")).getIsSuccess())
+				assertThat(projectImagesService.updateHeroCaption(userId, slug, new ProjectImageDto("", null, null)).getIsSuccess())
 								.isTrue();
-				assertThat(projectImagesService.updateHeroCaption(userId, slug, new ProjectImageDto("   ")).getIsSuccess())
+				assertThat(projectImagesService.updateHeroCaption(userId, slug, new ProjectImageDto("   ", null, null)).getIsSuccess())
 								.isTrue();
 				
-				verify(projectImagesBaseService, times(3)).updateHeroCaption(1, null);
+				verify(projectImagesBaseService, times(3)).updateHeroCaption(1, null, null, null);
 		}
 }

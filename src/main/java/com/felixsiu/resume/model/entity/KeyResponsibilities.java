@@ -13,5 +13,9 @@ public class KeyResponsibilities {
 		private String userId;
 		private Integer workingId;
 		private String responsibility;
+		private String responsibilityZhHk;
+		private String responsibilityZhCn;
 		private String title;
+		private String titleZhHk;
+		private String titleZhCn;
 }

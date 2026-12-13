@@ -82,9 +82,18 @@ class ProjectServiceTest {
 						List<ProjectStackDto> stackDtoList
 		) {
 				return new ProjectDto(
-								slug, name, value, summary, true,
+								slug,
+								name, null, null,
+								value, null, null,
+								summary, null, null,
+								true,
 								stackDtoList,
-								"role1", null, null, null, null, null, null
+								"role1", null, null,
+								null, null, null,
+								null, null, null,
+								null, null, null,
+								null, null, null,
+								null, null
 				);
 		}
 		

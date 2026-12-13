@@ -46,10 +46,12 @@ public class ProjectImagesBaseService extends ServiceImpl<ProjectImagesMapper, P
 				return this.updateById(entity);
 		}
 		
-		public boolean updateHeroCaption(Integer heroImageId, String caption) {
+		public boolean updateHeroCaption(Integer heroImageId, String caption, String captionZhHk, String captionZhCn) {
 				ProjectImage entity = new ProjectImage();
 				entity.setId(heroImageId);
 				entity.setCaption(caption);
+				entity.setCaptionZhHk(captionZhHk);
+				entity.setCaptionZhCn(captionZhCn);
 				return this.updateById(entity);
 		}
 		

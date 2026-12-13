@@ -19,11 +19,19 @@ public class Contact {
 		@TableField(updateStrategy = FieldStrategy.ALWAYS)
 		private String title;
 		@TableField(updateStrategy = FieldStrategy.ALWAYS)
+		private String titleZhHk;
+		@TableField(updateStrategy = FieldStrategy.ALWAYS)
+		private String titleZhCn;
+		@TableField(updateStrategy = FieldStrategy.ALWAYS)
 		private String email;
 		@TableField(updateStrategy = FieldStrategy.ALWAYS)
 		private String phone;
 		@TableField(updateStrategy = FieldStrategy.ALWAYS)
 		private String address;
+		@TableField(updateStrategy = FieldStrategy.ALWAYS)
+		private String addressZhHk;
+		@TableField(updateStrategy = FieldStrategy.ALWAYS)
+		private String addressZhCn;
 		@TableField(updateStrategy = FieldStrategy.ALWAYS, typeHandler = JacksonTypeHandler.class)
 		private Map<String, String> socialLinks;
 		@TableField(updateStrategy = FieldStrategy.ALWAYS, typeHandler = JacksonTypeHandler.class)

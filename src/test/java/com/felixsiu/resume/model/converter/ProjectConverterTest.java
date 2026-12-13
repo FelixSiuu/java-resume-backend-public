@@ -103,8 +103,18 @@ class ProjectConverterTest {
 				// given
 				String userId = "user-1";
 				ProjectDto dto = new ProjectDto(
-								"slug-1", "name 1", "value 1", "summary 1", true,
-								List.of(), "role1", "duration1", "challenge1", "solution1", "impact1", "live1", "repo1"
+								"slug-1",
+								"name 1", null, null,
+								"value 1", null, null,
+								"summary 1", null, null,
+								true,
+								List.of(),
+								"role1", null, null,
+								"duration1", null, null,
+								"challenge1", null, null,
+								"solution1", null, null,
+								"impact1", null, null,
+								"live1", "repo1"
 				);
 				Integer sortOrder = 10;
 				
@@ -145,9 +155,18 @@ class ProjectConverterTest {
 		void convertDetailEntity_shouldMapAllFieldsCorrectly() {
 				Integer projectId = 1;
 				ProjectDto projectDto = new ProjectDto(
-								"slug-2", "name 2", "value 2", "summary 1", true,
+								"slug-2",
+								"name 2", null, null,
+								"value 2", null, null,
+								"summary 1", null, null,
+								true,
 								List.of(new ProjectStackDto("stack 2")),
-								"role 2", "duration 2", "challenge 2", "solution 2", "impact 2", "https://www", "https://www"
+								"role 2", null, null,
+								"duration 2", null, null,
+								"challenge 2", null, null,
+								"solution 2", null, null,
+								"impact 2", null, null,
+								"https://www", "https://www"
 				);
 				
 				ProjectDetail projectDetail = converter.convertDetailEntity(projectDto, projectId);

@@ -125,7 +125,7 @@ class AboutServiceTest {
 		void editAbout_shouldUpdateSuccessfully_whenValidInput() {
 				Integer aboutId = 1;
 				
-				AboutDto aboutDto = new AboutDto("Updated Paragraph");
+				AboutDto aboutDto = new AboutDto("Updated Paragraph", null, null);
 				
 				when(aboutMapper.updateById(any(About.class))).thenReturn(1);
 				
@@ -139,7 +139,7 @@ class AboutServiceTest {
 		
 		@Test
 		void editAbout_shouldThrowException_whenInputEmpty() {
-				AboutDto aboutDto = new AboutDto("");
+				AboutDto aboutDto = new AboutDto("", null, null);
 				
 				// 模擬拋出異常
 				assertThrows(
@@ -154,7 +154,7 @@ class AboutServiceTest {
 		@Test
 		void editAbout_shouldDeleteCorrectCacheKey() {
 				Integer aboutId = 1;
-				AboutDto aboutDto = new AboutDto("Updated Paragraph");
+				AboutDto aboutDto = new AboutDto("Updated Paragraph", null, null);
 				when(aboutMapper.updateById(any(About.class))).thenReturn(1);
 				
 				aboutService.editAbout(aboutId, aboutDto, userId);
@@ -186,7 +186,7 @@ class AboutServiceTest {
 		
 		@Test
 		void addAbout_shouldAddSuccessfully_whenValidInput() {
-				AboutDto aboutDto = new AboutDto("Add Paragraph");
+				AboutDto aboutDto = new AboutDto("Add Paragraph", null, null);
 				
 				when(aboutMapper.insert(any(About.class))).thenReturn(1);
 				
@@ -199,7 +199,7 @@ class AboutServiceTest {
 		
 		@Test
 		void addAbout_shouldThrowException_whenValidEmpty() {
-				AboutDto aboutDto = new AboutDto("");
+				AboutDto aboutDto = new AboutDto("", null, null);
 				
 				assertThrows(
 								RuntimeException.class,

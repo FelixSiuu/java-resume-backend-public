@@ -175,6 +175,8 @@ public class ProjectImagesService {
 				entity.setFileSize(imageSize);
 				entity.setContentType(contentType);
 				entity.setCaption(dto != null ? dto.caption() : null);
+				entity.setCaptionZhHk(dto != null ? dto.captionZhHk() : null);
+				entity.setCaptionZhCn(dto != null ? dto.captionZhCn() : null);
 				entity.setIsHero(true);
 				
 				ProjectImage existingHeroImage = projectImagesBaseService.getHeroImage(projectId);
@@ -228,7 +230,10 @@ public class ProjectImagesService {
 				}
 				
 				String caption = StringUtils.hasText(dto.caption()) ? dto.caption() : null;
-				boolean updateSuccess = projectImagesBaseService.updateHeroCaption(existingHeroImage.getId(), caption);
+				String captionZhHk = StringUtils.hasText(dto.captionZhHk()) ? dto.captionZhHk() : null;
+				String captionZhCn = StringUtils.hasText(dto.captionZhCn()) ? dto.captionZhCn() : null;
+				boolean updateSuccess = projectImagesBaseService.updateHeroCaption(
+								existingHeroImage.getId(), caption, captionZhHk, captionZhCn);
 				if (!updateSuccess) {
 						throw new BusinessException(ErrorMap.UPDATE_FAILED);
 				}

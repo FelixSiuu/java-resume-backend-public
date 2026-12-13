@@ -16,6 +16,10 @@ public class ProjectImage {
 		private Integer fileSize;
 		@TableField(updateStrategy = FieldStrategy.ALWAYS)
 		private String caption;
+		@TableField(updateStrategy = FieldStrategy.ALWAYS)
+		private String captionZhHk;
+		@TableField(updateStrategy = FieldStrategy.ALWAYS)
+		private String captionZhCn;
 		private Boolean isHero;
 		@TableField(updateStrategy = FieldStrategy.NEVER, insertStrategy = FieldStrategy.NEVER)
 		private Integer onlyOneHero;

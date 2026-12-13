@@ -84,16 +84,16 @@ class ProjectDtoValidationTest {
 		private static ProjectDto projectWithLiveUrl(String liveUrl) {
 				return new ProjectDto(
 								"my-project",
-								"My Project",
-								"value",
-								"summary",
+								"My Project", null, null,
+								"value", null, null,
+								"summary", null, null,
 								false,
 								List.of(new ProjectStackDto("Java")),
-								null,
-								null,
-								null,
-								null,
-								null,
+								null, null, null,
+								null, null, null,
+								null, null, null,
+								null, null, null,
+								null, null, null,
 								liveUrl,
 								null
 				);

@@ -172,11 +172,15 @@ public class ContactService {
 				Contact contact = new Contact();
 				contact.setDisplayName(dto.getDisplayName());
 				contact.setTitle(dto.getTitle());
+				contact.setTitleZhHk(dto.getTitleZhHk());
+				contact.setTitleZhCn(dto.getTitleZhCn());
 				contact.setEmail(dto.getEmail());
 				contact.setPhone(dto.getPhone());
 				contact.setSocialLinks(dto.getSocialLinks());
 				contact.setPublicMap(dto.getPublicMap());
 				contact.setAddress(dto.getAddress());
+				contact.setAddressZhHk(dto.getAddressZhHk());
+				contact.setAddressZhCn(dto.getAddressZhCn());
 				return contact;
 		}
 		

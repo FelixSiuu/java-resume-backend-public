@@ -7,7 +7,11 @@ public record KeyRespDto(
 				@NotNull(message = "{validation.workingId.required}")
 				Integer workingId,
 				String title,
+				String titleZhHk,
+				String titleZhCn,
 				@NotBlank(message = "{validation.responsibility.required}")
-				String responsibility
+				String responsibility,
+				String responsibilityZhHk,
+				String responsibilityZhCn
 ) {
 }

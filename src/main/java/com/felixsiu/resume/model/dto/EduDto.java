@@ -9,10 +9,18 @@ public record EduDto(
 				String endDate,
 				@NotBlank(message = "{validation.institution.required}")
 				String institution,
+				String institutionZhHk,
+				String institutionZhCn,
 				String degree,
+				String degreeZhHk,
+				String degreeZhCn,
 				@NotBlank(message = "{validation.major.required}")
 				String major,
+				String majorZhHk,
+				String majorZhCn,
 				@NotBlank(message = "{validation.location.required}")
-				String location
+				String location,
+				String locationZhHk,
+				String locationZhCn
 ) {
 }

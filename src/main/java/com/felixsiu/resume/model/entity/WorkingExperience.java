@@ -14,8 +14,14 @@ public class WorkingExperience {
 		private String startDate;
 		private String endDate;
 		private String jobTitle;
+		private String jobTitleZhHk;
+		private String jobTitleZhCn;
 		private String company;
+		private String companyZhHk;
+		private String companyZhCn;
 		private String location;
+		private String locationZhHk;
+		private String locationZhCn;
 		@TableField(updateStrategy = FieldStrategy.NEVER, insertStrategy = FieldStrategy.NEVER)
 		private LocalDateTime createTime;
 		@TableField(updateStrategy = FieldStrategy.NEVER, insertStrategy = FieldStrategy.NEVER)

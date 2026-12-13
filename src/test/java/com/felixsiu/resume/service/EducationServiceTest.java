@@ -117,10 +117,10 @@ class EducationServiceTest {
 				EduDto dto = new EduDto(
 								"2024-09-01",
 								"2026-06-30",
-								"Updated University",
-								"Bachelor of Computing",
-								"Updated Major",
-								"Updated Location"
+								"Updated University", null, null,
+								"Bachelor of Computing", null, null,
+								"Updated Major", null, null,
+								"Updated Location", null, null
 				);
 				
 				when(educationMapper.updateById(any(Education.class))).thenReturn(1);
@@ -137,10 +137,10 @@ class EducationServiceTest {
 				EduDto dto = new EduDto(
 								"2024-09-01",
 								"2026-06-30",
-								"National University of Singapore",
-								"Bachelor of Computing",
-								"Computer Science",
-								"Singapore"
+								"National University of Singapore", null, null,
+								"Bachelor of Computing", null, null,
+								"Computer Science", null, null,
+								"Singapore", null, null
 				);
 				
 				when(educationMapper.insert(any(Education.class))).thenReturn(1);
@@ -157,10 +157,10 @@ class EducationServiceTest {
 				EduDto dto = new EduDto(
 								"",   // startDate 為空
 								"2026-06-30",
-								"National University of Singapore",
-								"Bachelor of Computing",
-								"Computer Science",
-								"Singapore"
+								"National University of Singapore", null, null,
+								"Bachelor of Computing", null, null,
+								"Computer Science", null, null,
+								"Singapore", null, null
 				);
 				
 				assertThrows(RuntimeException.class, () -> educationService.addEducation(dto, userId));
@@ -172,10 +172,10 @@ class EducationServiceTest {
 				EduDto dto = new EduDto(
 								"2024-09-01",
 								"2026-06-30",
-								"National University of Singapore",
-								"",   // degree 為空字串（選填）
-								"Computer Science",
-								"Singapore"
+								"National University of Singapore", null, null,
+								"", null, null,   // degree 為空字串（選填）
+								"Computer Science", null, null,
+								"Singapore", null, null
 				);
 				
 				when(educationMapper.insert(any(Education.class))).thenReturn(1);
@@ -190,10 +190,10 @@ class EducationServiceTest {
 				EduDto dto = new EduDto(
 								"2026-09-01",   // 開始日期在結束日期之後
 								"2024-06-30",   // 結束日期在開始日期之前
-								"National University of Singapore",
-								"Bachelor of Computing",
-								"Computer Science",
-								"Singapore"
+								"National University of Singapore", null, null,
+								"Bachelor of Computing", null, null,
+								"Computer Science", null, null,
+								"Singapore", null, null
 				);
 				
 				when(educationMapper.insert(any(Education.class))).thenReturn(1);

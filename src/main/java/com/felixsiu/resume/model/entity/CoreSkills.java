@@ -12,7 +12,11 @@ public class CoreSkills {
 		private Integer id;
 		private String userId;
 		private String summary;
+		private String summaryZhHk;
+		private String summaryZhCn;
 		private String details;
+		private String detailsZhHk;
+		private String detailsZhCn;
 		@TableField(updateStrategy = FieldStrategy.NEVER, insertStrategy = FieldStrategy.NEVER)
 		private LocalDateTime createTime;
 		@TableField(updateStrategy = FieldStrategy.NEVER, insertStrategy = FieldStrategy.NEVER)

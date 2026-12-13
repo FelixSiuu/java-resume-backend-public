@@ -82,6 +82,8 @@ public class AboutService {
 				about.setId(id);
 				about.setUserId(userId);
 				about.setParagraph(paragraph);
+				about.setParagraphZhHk(aboutDto.paragraphZhHk());
+				about.setParagraphZhCn(aboutDto.paragraphZhCn());
 				
 				int res = aboutMapper.updateById(about);
 				
@@ -126,6 +128,8 @@ public class AboutService {
 				
 				About about = new About();
 				about.setParagraph(aboutDto.paragraph());
+				about.setParagraphZhHk(aboutDto.paragraphZhHk());
+				about.setParagraphZhCn(aboutDto.paragraphZhCn());
 				about.setUserId(userId);
 				
 				int res = aboutMapper.insert(about);

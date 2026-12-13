@@ -12,6 +12,8 @@ public class About {
 		private Integer id;
 		private String userId;
 		private String paragraph;
+		private String paragraphZhHk;
+		private String paragraphZhCn;
 		@TableField(updateStrategy = FieldStrategy.NEVER, insertStrategy = FieldStrategy.NEVER)
 		private LocalDateTime createTime;
 		@TableField(updateStrategy = FieldStrategy.NEVER, insertStrategy = FieldStrategy.NEVER)
