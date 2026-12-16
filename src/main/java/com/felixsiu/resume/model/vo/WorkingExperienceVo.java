@@ -11,8 +11,14 @@ public class WorkingExperienceVo {
 		private String startDate;
 		private String endDate;
 		private String jobTitle;
+		private String jobTitleZhHk;
+		private String jobTitleZhCn;
 		private String company;
+		private String companyZhHk;
+		private String companyZhCn;
 		private String location;
+		private String locationZhHk;
+		private String locationZhCn;
 		private LocalDateTime createTime;
 		private LocalDateTime updateTime;
 		private List<KeyResponsibilitiesVo> keyResponsibilities;

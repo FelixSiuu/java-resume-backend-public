@@ -58,6 +58,8 @@ public class ProjectImagesService {
 				String url = ossStorageService.toPublicUrl(projectImage.getImagePath());
 				vo.setUrl(url);
 				vo.setCaption(projectImage.getCaption());
+				vo.setCaptionZhHk(projectImage.getCaptionZhHk());
+				vo.setCaptionZhCn(projectImage.getCaptionZhCn());
 				
 				return vo;
 		}
@@ -80,6 +82,8 @@ public class ProjectImagesService {
 						String url = ossStorageService.toPublicUrl(p.getImagePath()) + LIST_IMAGE_RESIZE;
 						vo.setUrl(url);
 						vo.setCaption(p.getCaption());
+						vo.setCaptionZhHk(p.getCaptionZhHk());
+						vo.setCaptionZhCn(p.getCaptionZhCn());
 						map.put(p.getProjectId(), vo);
 				}
 				

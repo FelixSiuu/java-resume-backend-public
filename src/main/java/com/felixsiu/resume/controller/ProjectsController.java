@@ -47,7 +47,7 @@ public class ProjectsController {
 						@Parameter(description = "是否只顯示突出項目")
 						@RequestParam(required = false, defaultValue = "false") boolean featured
 		) {
-				return projectService.getProjects(userId, featured);
+				return projectService.getProjectsForAdmin(userId, featured);
 		}
 		
 		@GetMapping("/{slug}")
@@ -62,7 +62,7 @@ public class ProjectsController {
 						@Parameter(description = "項目 slug")
 						@PathVariable String slug
 		) {
-				return projectService.getProjectDetail(userId, slug);
+				return projectService.getProjectDetailForAdmin(userId, slug);
 		}
 		
 		@PostMapping

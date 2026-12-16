@@ -35,7 +35,7 @@ public class AboutController {
 						@Parameter(hidden = true)
 						@RequestAttribute("userId") String userId
 		) {
-				return aboutService.getAboutMe(userId);
+				return aboutService.getAboutMeForAdmin(userId);
 		}
 		
 		@PutMapping("/{id}")

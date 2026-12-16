@@ -49,12 +49,12 @@ public class MyInfoPublicController {
 		 */
 		@GetMapping("/{username}/about")
 		@Operation(summary = "透過用戶名獲取關於我")
-		public BaseVo<List<AboutVo>> about(
+		public BaseVo<List<AboutPublicVo>> about(
 						@Parameter(description = "username 用戶名")
 						@PathVariable String username
 		) {
 				String userId = authService.getUserId(username);
-				return aboutService.getAboutMe(userId);
+				return aboutService.getAboutMeForPublic(userId);
 		}
 		
 		/**
@@ -62,12 +62,12 @@ public class MyInfoPublicController {
 		 */
 		@GetMapping("/{username}/coreSkills")
 		@Operation(summary = "透過用戶名獲取核心技能")
-		public BaseVo<List<CoreSkillVo>> coreSkills(
+		public BaseVo<List<CoreSkillPublicVo>> coreSkills(
 						@Parameter(description = "username 用戶名")
 						@PathVariable String username
 		) {
 				String userId = authService.getUserId(username);
-				return coreSkillsService.getCoreSkills(userId);
+				return coreSkillsService.getCoreSkillsForPublic(userId);
 		}
 		
 		/**
@@ -75,12 +75,12 @@ public class MyInfoPublicController {
 		 */
 		@GetMapping("/{username}/workingExperiences")
 		@Operation(summary = "透過用戶名獲取工作經驗")
-		public BaseVo<List<WorkingExperienceVo>> workingExperiences(
+		public BaseVo<List<WorkingExperiencePublicVo>> workingExperiences(
 						@Parameter(description = "username 用戶名")
 						@PathVariable String username
 		) {
 				String userId = authService.getUserId(username);
-				return workingExpService.getWorkingExperiences(userId);
+				return workingExpService.getWorkingExperiencesForPublic(userId);
 		}
 		
 		/**
@@ -88,12 +88,12 @@ public class MyInfoPublicController {
 		 */
 		@GetMapping("/{username}/education")
 		@Operation(summary = "透過用戶名獲取教育程度")
-		public BaseVo<List<EducationVo>> education(
+		public BaseVo<List<EducationPublicVo>> education(
 						@Parameter(description = "username 用戶名")
 						@PathVariable String username
 		) {
 				String userId = authService.getUserId(username);
-				return educationService.getEducation(userId);
+				return educationService.getEducationForPublic(userId);
 		}
 		
 		/**
@@ -154,7 +154,7 @@ public class MyInfoPublicController {
 		 */
 		@GetMapping("/{username}/projects")
 		@Operation(summary = "透過用戶名獲取項目列表")
-		public BaseVo<List<ProjectVo>> projects(
+		public BaseVo<List<ProjectPublicVo>> projects(
 						@Parameter(description = "username 用戶名")
 						@PathVariable String username,
 						@Parameter(description = "是否只顯示突出項目")
@@ -162,7 +162,7 @@ public class MyInfoPublicController {
 						Boolean featured
 		) {
 				String userId = authService.getUserId(username);
-				return projectService.getProjects(userId, featured);
+				return projectService.getProjectsForPublic(userId, featured);
 		}
 		
 		/**
@@ -170,14 +170,14 @@ public class MyInfoPublicController {
 		 */
 		@GetMapping("/{username}/projects/{slug}")
 		@Operation(summary = "透過用戶名與slug獲取項目細節")
-		public BaseVo<ProjectDetailVo> projectDetail(
+		public BaseVo<ProjectDetailPublicVo> projectDetail(
 						@Parameter(description = "username 用戶名")
 						@PathVariable String username,
 						@Parameter(description = "項目 slug")
 						@PathVariable String slug
 		) {
 				String userId = authService.getUserId(username);
-				return projectService.getProjectDetail(userId, slug);
+				return projectService.getProjectDetailForPublic(userId, slug);
 		}
 		
 		@PostMapping("/{username}/messages")

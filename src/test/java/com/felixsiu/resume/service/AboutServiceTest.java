@@ -1,32 +1,40 @@
 package com.felixsiu.resume.service;
 
+import com.felixsiu.resume.exception.BusinessException;
+import com.felixsiu.resume.i18n.SupportedLocale;
+import com.felixsiu.resume.model.ErrorMap;
 import com.felixsiu.resume.model.dto.AboutDto;
 import com.felixsiu.resume.model.entity.About;
+import com.felixsiu.resume.model.vo.AboutPublicVo;
 import com.felixsiu.resume.model.vo.AboutVo;
 import com.felixsiu.resume.model.vo.BaseVo;
-import com.felixsiu.resume.repository.AboutMapper;
+import com.felixsiu.resume.service.about.AboutBaseService;
+import com.felixsiu.resume.utils.CacheKeys;
 import com.felixsiu.resume.utils.MyRedisTemplate;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.i18n.LocaleContextHolder;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class AboutServiceTest {
 		
 		@Mock
-		private AboutMapper aboutMapper;
+		private AboutBaseService aboutBaseService;
 		
 		@Mock
 		private MyRedisTemplate myRedisTemplate;
@@ -34,178 +42,353 @@ class AboutServiceTest {
 		@InjectMocks
 		private AboutService aboutService;
 		
-		private String userId = "test-user-123";
+		private final String userId = "test-user-123";
 		
-		@Test
-		void getAboutMe_shouldReturnAboutList_whenUserExists() {
-				LocalDateTime createTime1 = LocalDateTime.of(2024, 1, 1, 10, 0);
-				LocalDateTime updateTime1 = LocalDateTime.of(2024, 1, 2, 10, 0);
-				LocalDateTime createTime2 = LocalDateTime.of(2024, 2, 1, 10, 0);
-				LocalDateTime updateTime2 = LocalDateTime.of(2024, 2, 2, 10, 0);
-				
-				List<About> mockAboutList = new ArrayList<>();
-				
-				About about1 = new About();
-				about1.setId(1);
-				about1.setUserId(userId);
-				about1.setParagraph("Hello World");
-				about1.setCreateTime(createTime1);
-				about1.setUpdateTime(updateTime1);
-				
-				About about2 = new About();
-				about2.setId(2);
-				about2.setUserId(userId);
-				about2.setParagraph("Java Developer");
-				about2.setCreateTime(createTime2);
-				about2.setUpdateTime(updateTime2);
-				
-				mockAboutList.add(about1);
-				mockAboutList.add(about2);
-				
-				when(myRedisTemplate.get(anyString(), any())).thenReturn(null);
-				when(aboutMapper.selectList(any())).thenReturn(mockAboutList);
-				
-				BaseVo<List<AboutVo>> result = aboutService.getAboutMe(userId);
-				
-				assertThat(result.getIsSuccess()).isTrue();
-				assertThat(result.getData()).hasSize(2);
-				assertThat(result.getData().get(0).getId()).isEqualTo(1);
-				assertThat(result.getData().get(0).getParagraph()).contains("Hello");
-				assertThat(result.getData().get(0).getCreateTime()).isEqualTo(createTime1);
-				assertThat(result.getData().get(0).getUpdateTime()).isEqualTo(updateTime1);
-				assertThat(result.getData().get(1).getId()).isEqualTo(2);
-				assertThat(result.getData().get(1).getParagraph()).isEqualTo("Java Developer");
-				
-				ArgumentCaptor<Object> cacheValueCaptor = ArgumentCaptor.forClass(Object.class);
-				verify(myRedisTemplate, times(1)).get(anyString(), any());
-				verify(myRedisTemplate, times(1)).set(anyString(), cacheValueCaptor.capture(), anyLong(), any());
-				assertThat(cacheValueCaptor.getValue()).isInstanceOf(List.class);
-				assertThat((List<?>) cacheValueCaptor.getValue()).hasSize(2)
-								.allSatisfy(item -> assertThat(item).isInstanceOf(AboutVo.class));
-				
-				verify(aboutMapper, times(1)).selectList(any());
+		@AfterEach
+		void clearLocale() {
+				LocaleContextHolder.resetLocaleContext();
 		}
 		
-		@Test
-		void getAboutMe_shouldReturnFromCache_whenCacheExists() {
-				List<AboutVo> mockCachedList = new ArrayList<>();
-				AboutVo aboutVo = new AboutVo();
-				aboutVo.setId(1);
-				aboutVo.setParagraph("Cached Data");
-				aboutVo.setCreateTime(LocalDateTime.of(2024, 1, 1, 10, 0));
-				aboutVo.setUpdateTime(LocalDateTime.of(2024, 1, 2, 10, 0));
-				mockCachedList.add(aboutVo);
-				
-				when(myRedisTemplate.get(anyString(), any())).thenReturn(mockCachedList);
-				
-				BaseVo<List<AboutVo>> result = aboutService.getAboutMe(userId);
-				
-				assertThat(result.getIsSuccess()).isTrue();
-				assertThat(result.getData()).hasSize(1);
-				assertThat(result.getData().get(0).getParagraph()).isEqualTo("Cached Data");
-				
-				verify(aboutMapper, never()).selectList(any());
-				verify(myRedisTemplate, never()).set(anyString(), any(), anyLong(), any());
+		private About createAbout(
+						Integer id,
+						String paragraph,
+						String paragraphZhHk,
+						String paragraphZhCn,
+						LocalDateTime createTime,
+						LocalDateTime updateTime
+		) {
+				About about = new About();
+				about.setId(id);
+				about.setUserId(userId);
+				about.setParagraph(paragraph);
+				about.setParagraphZhHk(paragraphZhHk);
+				about.setParagraphZhCn(paragraphZhCn);
+				about.setCreateTime(createTime);
+				about.setUpdateTime(updateTime);
+				return about;
 		}
 		
-		@Test
-		void getAboutMe_shouldReturnEmptyList_whenUserNotExists() {
-				final String fakeUserId = "fake_id";
+		@Nested
+		class GetAboutMeForAdmin {
 				
-				when(myRedisTemplate.get(anyString(), any())).thenReturn(null);
-				when(aboutMapper.selectList(any())).thenReturn(new ArrayList<>());
+				@Test
+				void shouldReturnAboutList_whenUserExists() {
+						LocalDateTime createTime1 = LocalDateTime.of(2024, 1, 1, 10, 0);
+						LocalDateTime updateTime1 = LocalDateTime.of(2024, 1, 2, 10, 0);
+						LocalDateTime createTime2 = LocalDateTime.of(2024, 2, 1, 10, 0);
+						LocalDateTime updateTime2 = LocalDateTime.of(2024, 2, 2, 10, 0);
+						
+						List<About> mockAboutList = List.of(
+										createAbout(1, "Hello World", "你好世界", "你好世界简", createTime1, updateTime1),
+										createAbout(2, "Java Developer", null, null, createTime2, updateTime2)
+						);
+						
+						when(myRedisTemplate.get(anyString(), any())).thenReturn(null);
+						when(aboutBaseService.queryListByUserId(userId)).thenReturn(mockAboutList);
+						
+						BaseVo<List<AboutVo>> result = aboutService.getAboutMeForAdmin(userId);
+						
+						assertThat(result.getIsSuccess()).isTrue();
+						assertThat(result.getData()).hasSize(2);
+						assertThat(result.getData().get(0).getId()).isEqualTo(1);
+						assertThat(result.getData().get(0).getParagraph()).contains("Hello");
+						assertThat(result.getData().get(0).getParagraphZhHk()).isEqualTo("你好世界");
+						assertThat(result.getData().get(0).getParagraphZhCn()).isEqualTo("你好世界简");
+						assertThat(result.getData().get(0).getCreateTime()).isEqualTo(createTime1);
+						assertThat(result.getData().get(0).getUpdateTime()).isEqualTo(updateTime1);
+						assertThat(result.getData().get(1).getId()).isEqualTo(2);
+						assertThat(result.getData().get(1).getParagraph()).isEqualTo("Java Developer");
+						
+						ArgumentCaptor<Object> cacheValueCaptor = ArgumentCaptor.forClass(Object.class);
+						verify(myRedisTemplate, times(1)).get(eq(CacheKeys.about(userId)), any());
+						verify(myRedisTemplate, times(1)).set(eq(CacheKeys.about(userId)), cacheValueCaptor.capture(), anyLong(), any());
+						assertThat(cacheValueCaptor.getValue()).isInstanceOf(List.class);
+						assertThat((List<?>) cacheValueCaptor.getValue()).hasSize(2)
+										.allSatisfy(item -> assertThat(item).isInstanceOf(About.class));
+						
+						verify(aboutBaseService, times(1)).queryListByUserId(userId);
+				}
 				
-				BaseVo<List<AboutVo>> result = aboutService.getAboutMe(fakeUserId);
+				@Test
+				void shouldReturnFromCache_whenCacheExists() {
+						About cached = createAbout(
+										1,
+										"Cached Data",
+										"快取資料",
+										"缓存资料",
+										LocalDateTime.of(2024, 1, 1, 10, 0),
+										LocalDateTime.of(2024, 1, 2, 10, 0)
+						);
+						
+						when(myRedisTemplate.get(anyString(), any())).thenReturn(List.of(cached));
+						
+						BaseVo<List<AboutVo>> result = aboutService.getAboutMeForAdmin(userId);
+						
+						assertThat(result.getIsSuccess()).isTrue();
+						assertThat(result.getData()).hasSize(1);
+						assertThat(result.getData().get(0).getParagraph()).isEqualTo("Cached Data");
+						assertThat(result.getData().get(0).getParagraphZhHk()).isEqualTo("快取資料");
+						assertThat(result.getData().get(0).getParagraphZhCn()).isEqualTo("缓存资料");
+						
+						verify(aboutBaseService, never()).queryListByUserId(anyString());
+						verify(myRedisTemplate, never()).set(anyString(), any(), anyLong(), any());
+				}
 				
-				assertThat(result.getIsSuccess()).isTrue();
-				assertThat(result.getData()).isEmpty();
+				@Test
+				void shouldReturnEmptyList_whenUserNotExists() {
+						final String fakeUserId = "fake_id";
+						
+						when(myRedisTemplate.get(anyString(), any())).thenReturn(null);
+						when(aboutBaseService.queryListByUserId(fakeUserId)).thenReturn(new ArrayList<>());
+						
+						BaseVo<List<AboutVo>> result = aboutService.getAboutMeForAdmin(fakeUserId);
+						
+						assertThat(result.getIsSuccess()).isTrue();
+						assertThat(result.getData()).isEmpty();
+				}
 		}
 		
-		@Test
-		void editAbout_shouldUpdateSuccessfully_whenValidInput() {
-				Integer aboutId = 1;
+		@Nested
+		class GetAboutMeForPublic {
 				
-				AboutDto aboutDto = new AboutDto("Updated Paragraph", null, null);
+				@Test
+				void shouldReturnFromCache_whenCacheExists() {
+						LocaleContextHolder.setLocale(SupportedLocale.EN);
+						About cached = createAbout(
+										1,
+										"Cached EN",
+										"快取繁中",
+										"缓存简中",
+										LocalDateTime.of(2024, 1, 1, 10, 0),
+										LocalDateTime.of(2024, 1, 2, 10, 0)
+						);
+						
+						when(myRedisTemplate.get(anyString(), any())).thenReturn(List.of(cached));
+						
+						BaseVo<List<AboutPublicVo>> result = aboutService.getAboutMeForPublic(userId);
+						
+						assertThat(result.getIsSuccess()).isTrue();
+						assertThat(result.getData()).hasSize(1);
+						assertThat(result.getData().get(0).getParagraph()).isEqualTo("Cached EN");
+						
+						verify(aboutBaseService, never()).queryListByUserId(anyString());
+						verify(myRedisTemplate, never()).set(anyString(), any(), anyLong(), any());
+				}
 				
-				when(aboutMapper.updateById(any(About.class))).thenReturn(1);
+				@Test
+				void shouldSelectZhHk_whenLocaleIsZhHkAndTranslationExists() {
+						LocaleContextHolder.setLocale(SupportedLocale.ZH_HK);
+						About about = createAbout(1, "Hello", "你好繁中", "你好简中", null, null);
+						
+						when(myRedisTemplate.get(anyString(), any())).thenReturn(null);
+						when(aboutBaseService.queryListByUserId(userId)).thenReturn(List.of(about));
+						
+						BaseVo<List<AboutPublicVo>> result = aboutService.getAboutMeForPublic(userId);
+						
+						assertThat(result.getData().get(0).getParagraph()).isEqualTo("你好繁中");
+						verify(myRedisTemplate).set(eq(CacheKeys.about(userId)), any(), anyLong(), any());
+				}
 				
-				BaseVo<Void> result = aboutService.editAbout(aboutId, aboutDto, userId);
+				@Test
+				void shouldSelectZhCn_whenLocaleIsZhCnAndTranslationExists() {
+						LocaleContextHolder.setLocale(SupportedLocale.ZH_CN);
+						About about = createAbout(1, "Hello", "你好繁中", "你好简中", null, null);
+						
+						when(myRedisTemplate.get(anyString(), any())).thenReturn(null);
+						when(aboutBaseService.queryListByUserId(userId)).thenReturn(List.of(about));
+						
+						BaseVo<List<AboutPublicVo>> result = aboutService.getAboutMeForPublic(userId);
+						
+						assertThat(result.getData().get(0).getParagraph()).isEqualTo("你好简中");
+				}
 				
-				assertThat(result.getIsSuccess()).isTrue();
+				@Test
+				void shouldFallbackToDefaultParagraph_whenZhHkTranslationMissing() {
+						LocaleContextHolder.setLocale(SupportedLocale.ZH_HK);
+						About about = createAbout(1, "Hello", null, "你好简中", null, null);
+						
+						when(myRedisTemplate.get(anyString(), any())).thenReturn(null);
+						when(aboutBaseService.queryListByUserId(userId)).thenReturn(List.of(about));
+						
+						BaseVo<List<AboutPublicVo>> result = aboutService.getAboutMeForPublic(userId);
+						
+						assertThat(result.getData().get(0).getParagraph()).isEqualTo("Hello");
+				}
 				
-				// 驗證 Redis 快取被清除
-				verify(myRedisTemplate, times(1)).delete(anyString());
+				@Test
+				void shouldFallbackToDefaultParagraph_whenZhCnTranslationBlank() {
+						LocaleContextHolder.setLocale(SupportedLocale.ZH_CN);
+						About about = createAbout(1, "Hello", "你好繁中", "  ", null, null);
+						
+						when(myRedisTemplate.get(anyString(), any())).thenReturn(null);
+						when(aboutBaseService.queryListByUserId(userId)).thenReturn(List.of(about));
+						
+						BaseVo<List<AboutPublicVo>> result = aboutService.getAboutMeForPublic(userId);
+						
+						assertThat(result.getData().get(0).getParagraph()).isEqualTo("Hello");
+				}
+				
+				@Test
+				void shouldUseDefaultParagraph_whenLocaleIsEn() {
+						LocaleContextHolder.setLocale(SupportedLocale.EN);
+						About about = createAbout(1, "Hello", "你好繁中", "你好简中", null, null);
+						
+						when(myRedisTemplate.get(anyString(), any())).thenReturn(null);
+						when(aboutBaseService.queryListByUserId(userId)).thenReturn(List.of(about));
+						
+						BaseVo<List<AboutPublicVo>> result = aboutService.getAboutMeForPublic(userId);
+						
+						assertThat(result.getData().get(0).getParagraph()).isEqualTo("Hello");
+						assertThat(result.getData().get(0).getId()).isEqualTo(1);
+				}
+				
+				@Test
+				void shouldReturnEmptyList_whenUserHasNoAbout() {
+						LocaleContextHolder.setLocale(SupportedLocale.EN);
+						
+						when(myRedisTemplate.get(anyString(), any())).thenReturn(null);
+						when(aboutBaseService.queryListByUserId(userId)).thenReturn(List.of());
+						
+						BaseVo<List<AboutPublicVo>> result = aboutService.getAboutMeForPublic(userId);
+						
+						assertThat(result.getIsSuccess()).isTrue();
+						assertThat(result.getData()).isEmpty();
+				}
 		}
 		
-		@Test
-		void editAbout_shouldThrowException_whenInputEmpty() {
-				AboutDto aboutDto = new AboutDto("", null, null);
+		@Nested
+		class EditAbout {
 				
-				// 模擬拋出異常
-				assertThrows(
-								RuntimeException.class,
-								() -> aboutService.editAbout(1, aboutDto, userId)
-				);
+				@Test
+				void shouldUpdateSuccessfully_whenValidInput() {
+						Integer aboutId = 1;
+						AboutDto aboutDto = new AboutDto("Updated Paragraph", "更新繁中", "更新简中");
+						
+						when(aboutBaseService.updateByUserIdAndPK(
+										aboutId, userId, "Updated Paragraph", "更新繁中", "更新简中"
+						)).thenReturn(true);
+						
+						BaseVo<Void> result = aboutService.editAbout(aboutId, aboutDto, userId);
+						
+						assertThat(result.getIsSuccess()).isTrue();
+						verify(myRedisTemplate, times(1)).delete(CacheKeys.about(userId));
+				}
 				
-				// 驗證：不應該呼叫 updateById
-				verify(aboutMapper, never()).updateById(any(About.class));
+				@Test
+				void shouldThrowException_whenInputEmpty() {
+						AboutDto aboutDto = new AboutDto("", null, null);
+						
+						assertThatThrownBy(() -> aboutService.editAbout(1, aboutDto, userId))
+										.isInstanceOf(BusinessException.class)
+										.extracting(ex -> ((BusinessException) ex).getCode())
+										.isEqualTo(ErrorMap.MISSING_PARAM.getCode());
+						
+						verify(aboutBaseService, never()).updateByUserIdAndPK(anyInt(), anyString(), any(), any(), any());
+				}
+				
+				@Test
+				void shouldThrowException_whenContentUnchanged() {
+						AboutDto aboutDto = new AboutDto("Same Paragraph", null, null);
+						
+						when(aboutBaseService.updateByUserIdAndPK(anyInt(), anyString(), any(), any(), any()))
+										.thenReturn(false);
+						
+						assertThatThrownBy(() -> aboutService.editAbout(1, aboutDto, userId))
+										.isInstanceOf(BusinessException.class)
+										.extracting(ex -> ((BusinessException) ex).getCode())
+										.isEqualTo(ErrorMap.CONTENT_UNCHANGED.getCode());
+						
+						verify(myRedisTemplate, never()).delete(anyString());
+				}
+				
+				@Test
+				void shouldDeleteCorrectCacheKey() {
+						Integer aboutId = 1;
+						AboutDto aboutDto = new AboutDto("Updated Paragraph", null, null);
+						when(aboutBaseService.updateByUserIdAndPK(anyInt(), anyString(), any(), any(), any()))
+										.thenReturn(true);
+						
+						aboutService.editAbout(aboutId, aboutDto, userId);
+						
+						ArgumentCaptor<String> keyCaptor = ArgumentCaptor.forClass(String.class);
+						verify(myRedisTemplate).delete(keyCaptor.capture());
+						assertThat(keyCaptor.getValue()).isEqualTo(CacheKeys.about(userId));
+				}
 		}
 		
-		@Test
-		void editAbout_shouldDeleteCorrectCacheKey() {
-				Integer aboutId = 1;
-				AboutDto aboutDto = new AboutDto("Updated Paragraph", null, null);
-				when(aboutMapper.updateById(any(About.class))).thenReturn(1);
+		@Nested
+		class DeleteAbout {
 				
-				aboutService.editAbout(aboutId, aboutDto, userId);
+				@Test
+				void shouldDeleteSuccessfully_whenRecordExists() {
+						when(aboutBaseService.deleteByUserIdAndPK(1, userId)).thenReturn(true);
+						
+						BaseVo<Void> result = aboutService.deleteAbout(1, userId);
+						
+						assertThat(result.getIsSuccess()).isTrue();
+						verify(myRedisTemplate, times(1)).delete(CacheKeys.about(userId));
+				}
 				
-				// 驗證刪除正確的 Key
-				ArgumentCaptor<String> keyCaptor = ArgumentCaptor.forClass(String.class);
-				verify(myRedisTemplate).delete(keyCaptor.capture());
-				
-				String expectedKey = "user:about:" + userId;
-				assertThat(keyCaptor.getValue()).isEqualTo(expectedKey);
+				@Test
+				void shouldThrowException_whenRecordNotExists() {
+						when(aboutBaseService.deleteByUserIdAndPK(999, userId)).thenReturn(false);
+						
+						assertThatThrownBy(() -> aboutService.deleteAbout(999, userId))
+										.isInstanceOf(BusinessException.class)
+										.extracting(ex -> ((BusinessException) ex).getCode())
+										.isEqualTo(ErrorMap.RESOURCE_NOT_FOUND.getCode());
+						
+						verify(myRedisTemplate, never()).delete(anyString());
+				}
 		}
 		
-		@Test
-		void deleteAbout_shouldDeleteSuccessfully_whenRecordExists() {
-				when(aboutMapper.delete(any())).thenReturn(1);
+		@Nested
+		class AddAbout {
 				
-				BaseVo<Void> result = aboutService.deleteAbout(1, userId);
+				@Test
+				void shouldAddSuccessfully_whenValidInput() {
+						AboutDto aboutDto = new AboutDto("Add Paragraph", "新增繁中", "新增简中");
+						
+						when(aboutBaseService.insert(any(About.class))).thenReturn(true);
+						
+						BaseVo<Void> result = aboutService.addAbout(aboutDto, userId);
+						
+						assertThat(result.getIsSuccess()).isTrue();
+						
+						ArgumentCaptor<About> aboutCaptor = ArgumentCaptor.forClass(About.class);
+						verify(aboutBaseService).insert(aboutCaptor.capture());
+						assertThat(aboutCaptor.getValue().getParagraph()).isEqualTo("Add Paragraph");
+						assertThat(aboutCaptor.getValue().getParagraphZhHk()).isEqualTo("新增繁中");
+						assertThat(aboutCaptor.getValue().getParagraphZhCn()).isEqualTo("新增简中");
+						assertThat(aboutCaptor.getValue().getUserId()).isEqualTo(userId);
+						
+						verify(myRedisTemplate, times(1)).delete(CacheKeys.about(userId));
+				}
 				
-				assertThat(result.getIsSuccess()).isTrue();
-				verify(myRedisTemplate, times(1)).delete(anyString());
-		}
-		
-		@Test
-		void deleteAbout_shouldThrowException_whenRecordNotExists() {
-				when(aboutMapper.delete(any())).thenReturn(0);
+				@Test
+				void shouldThrowException_whenParagraphEmpty() {
+						AboutDto aboutDto = new AboutDto("", null, null);
+						
+						assertThatThrownBy(() -> aboutService.addAbout(aboutDto, userId))
+										.isInstanceOf(BusinessException.class)
+										.extracting(ex -> ((BusinessException) ex).getCode())
+										.isEqualTo(ErrorMap.MISSING_PARAM.getCode());
+						
+						verify(aboutBaseService, never()).insert(any(About.class));
+				}
 				
-				assertThrows(RuntimeException.class, () -> aboutService.deleteAbout(999, userId));
-		}
-		
-		@Test
-		void addAbout_shouldAddSuccessfully_whenValidInput() {
-				AboutDto aboutDto = new AboutDto("Add Paragraph", null, null);
-				
-				when(aboutMapper.insert(any(About.class))).thenReturn(1);
-				
-				BaseVo<Void> result = aboutService.addAbout(aboutDto, userId);
-				
-				assertThat(result.getIsSuccess()).isTrue();
-				
-				verify(myRedisTemplate, times(1)).delete(anyString());
-		}
-		
-		@Test
-		void addAbout_shouldThrowException_whenValidEmpty() {
-				AboutDto aboutDto = new AboutDto("", null, null);
-				
-				assertThrows(
-								RuntimeException.class,
-								() -> aboutService.addAbout(aboutDto, userId)
-				);
-				
-				verify(aboutMapper, never()).insert(any(About.class));
+				@Test
+				void shouldThrowException_whenInsertFails() {
+						AboutDto aboutDto = new AboutDto("Add Paragraph", null, null);
+						
+						when(aboutBaseService.insert(any(About.class))).thenReturn(false);
+						
+						assertThatThrownBy(() -> aboutService.addAbout(aboutDto, userId))
+										.isInstanceOf(BusinessException.class)
+										.extracting(ex -> ((BusinessException) ex).getCode())
+										.isEqualTo(ErrorMap.CREATE_FAILED.getCode());
+						
+						verify(myRedisTemplate, never()).delete(anyString());
+				}
 		}
 }

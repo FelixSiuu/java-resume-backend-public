@@ -3,6 +3,7 @@ package com.felixsiu.resume.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.felixsiu.resume.exception.BusinessException;
+import com.felixsiu.resume.i18n.SupportedLocale;
 import com.felixsiu.resume.model.ErrorMap;
 import com.felixsiu.resume.model.dto.ContactDto;
 import com.felixsiu.resume.model.entity.Contact;
@@ -14,9 +15,12 @@ import com.felixsiu.resume.utils.CacheKeys;
 import com.felixsiu.resume.utils.MyRedisTemplate;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
@@ -29,26 +33,23 @@ public class ContactService {
 		ContactMapper contactMapper;
 		
 		@Autowired
-		private MyRedisTemplate myRedisTemplate;  // ✅ 使用自定义模板
+		private MyRedisTemplate myRedisTemplate;
 		
 		private static final long CACHE_TTL = 10;
 		private static final TimeUnit CACHE_TTL_UNIT = TimeUnit.MINUTES;
 		
 		/**
-		 * 查詢聯繫方式
+		 * 載入聯繫方式 entity（單一 cache key）
 		 */
-		public BaseVo<ContactVo> getContact(String userId) {
-				
-				// 1. 先從 Redis 查
+		private Contact getContactEntity(String userId) {
 				String cacheKey = CacheKeys.contact(userId);
-				ContactVo cached = myRedisTemplate.get(cacheKey, new TypeReference<ContactVo>() {
+				Contact cached = myRedisTemplate.get(cacheKey, new TypeReference<Contact>() {
 				});
 				if (cached != null) {
 						log.debug("cache contact hit");
-						return BaseVo.success(cached);
+						return cached;
 				}
 				
-				// 2. 缓存未命中，查 MySQL
 				log.debug("contact cache miss, querying DB");
 				
 				LambdaQueryWrapper<Contact> lambdaQueryWrapper = new LambdaQueryWrapper<>();
@@ -59,12 +60,16 @@ public class ContactService {
 						contact = new Contact();
 				}
 				
-				ContactVo contactVo = convertToVo(contact);
+				myRedisTemplate.set(cacheKey, contact, CACHE_TTL, CACHE_TTL_UNIT);
 				
-				// 3. 寫入緩存
-				myRedisTemplate.set(cacheKey, contactVo, CACHE_TTL, CACHE_TTL_UNIT);
-				
-				return BaseVo.success(contactVo);
+				return contact;
+		}
+		
+		/**
+		 * 查詢聯繫方式（admin）
+		 */
+		public BaseVo<ContactVo> getContact(String userId) {
+				return BaseVo.success(convertToVo(getContactEntity(userId)));
 		}
 		
 		/**
@@ -75,29 +80,7 @@ public class ContactService {
 		 * @return ContactPublicVo
 		 */
 		public BaseVo<ContactPublicVo> getContactForPublicApi(String userId) {
-				String cacheKey = CacheKeys.contactPublic(userId);
-				ContactPublicVo cached = myRedisTemplate.get(cacheKey, new TypeReference<ContactPublicVo>() {
-				});
-				if (cached != null) {
-						log.debug("cache contact public hit");
-						return BaseVo.success(cached);
-				}
-				
-				log.debug("contact public cache miss, querying DB");
-				
-				LambdaQueryWrapper<Contact> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-				lambdaQueryWrapper.eq(Contact::getUserId, userId);
-				Contact contact = contactMapper.selectOne(lambdaQueryWrapper);
-				
-				if (contact == null) {
-						contact = new Contact();
-				}
-				
-				ContactPublicVo contactPublicVo = contactVoForPublicApi(contact);
-				
-				myRedisTemplate.set(cacheKey, contactPublicVo, CACHE_TTL, CACHE_TTL_UNIT);
-				
-				return BaseVo.success(contactPublicVo);
+				return BaseVo.success(contactVoForPublicApi(getContactEntity(userId)));
 		}
 		
 		/**
@@ -131,9 +114,7 @@ public class ContactService {
 						}
 				}
 				
-				// ✅ 清除缓存
 				myRedisTemplate.delete(CacheKeys.contact(userId));
-				myRedisTemplate.delete(CacheKeys.contactPublic(userId));
 				
 				return BaseVo.success(null);
 		}
@@ -144,7 +125,11 @@ public class ContactService {
 				vo.setPhone(entity.getPhone());
 				vo.setDisplayName(entity.getDisplayName());
 				vo.setAddress(entity.getAddress());
+				vo.setAddressZhHk(entity.getAddressZhHk());
+				vo.setAddressZhCn(entity.getAddressZhCn());
 				vo.setTitle(entity.getTitle());
+				vo.setTitleZhHk(entity.getTitleZhHk());
+				vo.setTitleZhCn(entity.getTitleZhCn());
 				vo.setPublicMap(entity.getPublicMap());
 				vo.setSocialLinks(entity.getSocialLinks());
 				vo.setCreateTime(entity.getCreateTime());
@@ -153,6 +138,26 @@ public class ContactService {
 		}
 		
 		private ContactPublicVo contactVoForPublicApi(Contact e) {
+				Locale requestLocale = LocaleContextHolder.getLocale();
+				
+				String title;
+				if (SupportedLocale.ZH_HK.equals(requestLocale) && StringUtils.hasText(e.getTitleZhHk())) {
+						title = e.getTitleZhHk();
+				} else if (SupportedLocale.ZH_CN.equals(requestLocale) && StringUtils.hasText(e.getTitleZhCn())) {
+						title = e.getTitleZhCn();
+				} else {
+						title = e.getTitle();
+				}
+				
+				String address;
+				if (SupportedLocale.ZH_HK.equals(requestLocale) && StringUtils.hasText(e.getAddressZhHk())) {
+						address = e.getAddressZhHk();
+				} else if (SupportedLocale.ZH_CN.equals(requestLocale) && StringUtils.hasText(e.getAddressZhCn())) {
+						address = e.getAddressZhCn();
+				} else {
+						address = e.getAddress();
+				}
+				
 				Map<String, Boolean> publicMap = Optional.ofNullable(e.getPublicMap()).orElseGet(HashMap::new);
 				Map<String, String> sourceLinks = Optional.ofNullable(e.getSocialLinks()).orElseGet(HashMap::new);
 				Map<String, String> socialLinks = new HashMap<>();
@@ -160,8 +165,8 @@ public class ContactService {
 				vo.setEmail(Boolean.TRUE.equals(publicMap.get("email")) ? e.getEmail() : null);
 				vo.setPhone(Boolean.TRUE.equals(publicMap.get("phone")) ? e.getPhone() : null);
 				vo.setDisplayName(Boolean.TRUE.equals(publicMap.get("displayName")) ? e.getDisplayName() : null);
-				vo.setAddress(Boolean.TRUE.equals(publicMap.get("address")) ? e.getAddress() : null);
-				vo.setTitle(Boolean.TRUE.equals(publicMap.get("title")) ? e.getTitle() : null);
+				vo.setAddress(Boolean.TRUE.equals(publicMap.get("address")) ? address : null);
+				vo.setTitle(Boolean.TRUE.equals(publicMap.get("title")) ? title : null);
 				socialLinks.put("github", Boolean.TRUE.equals(publicMap.get("github")) ? sourceLinks.get("github") : null);
 				socialLinks.put("linkedin", Boolean.TRUE.equals(publicMap.get("linkedin")) ? sourceLinks.get("linkedin") : null);
 				vo.setSocialLinks(socialLinks);

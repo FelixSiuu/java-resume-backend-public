@@ -35,7 +35,7 @@ public class EducationController {
 						@Parameter(hidden = true)
 						@RequestAttribute("userId") String userId
 		) {
-				return educationService.getEducation(userId);
+				return educationService.getEducationForAdmin(userId);
 		}
 		
 		@PostMapping(value = {"", "/{id}"})

@@ -13,14 +13,23 @@ public class Project {
 		private String userId;
 		private String slug;
 		private Integer sortOrder;
+		@TableField(updateStrategy = FieldStrategy.ALWAYS)
 		private String name;
+		@TableField(updateStrategy = FieldStrategy.ALWAYS)
 		private String nameZhHk;
+		@TableField(updateStrategy = FieldStrategy.ALWAYS)
 		private String nameZhCn;
+		@TableField(updateStrategy = FieldStrategy.ALWAYS)
 		private String value;
+		@TableField(updateStrategy = FieldStrategy.ALWAYS)
 		private String valueZhHk;
+		@TableField(updateStrategy = FieldStrategy.ALWAYS)
 		private String valueZhCn;
+		@TableField(updateStrategy = FieldStrategy.ALWAYS)
 		private String summary;
+		@TableField(updateStrategy = FieldStrategy.ALWAYS)
 		private String summaryZhHk;
+		@TableField(updateStrategy = FieldStrategy.ALWAYS)
 		private String summaryZhCn;
 		private Boolean featured;
 		@TableField(updateStrategy = FieldStrategy.NEVER, insertStrategy = FieldStrategy.NEVER)

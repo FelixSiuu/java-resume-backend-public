@@ -6,7 +6,7 @@
 Cookie）+ XSRF、Spring Mail（SMTP 郵箱驗證／忘記密碼／刪除帳號確認碼／公開留言通知站主）、Alibaba Cloud OSS（頭像／專案封面物件儲存，
 `alibabacloud-oss-v2`）、Tinify／TinyPNG API（專案封面超限壓縮，`com.tinify:tinify`）、Spring Boot Actuator（獨立管理埠）。
 
-版本：`2.9.0`
+版本：`3.0.0`
 
 ---
 
@@ -135,23 +135,19 @@ URL 仍依公網
 
 ## API 語系（Locale）
 
-全站依下列優先序解析請求語系，結果寫入 `LocaleContextHolder`（含 Auth／XSRF 攔截器路徑）：
+全站依下列優先序解析請求語系，結果寫入 `LocaleContextHolder`：
 
 ```text
 ?lang=xxx  >  Accept-Language  >  預設 en
 ```
 
-| 來源 | 說明 |
-|------|------|
-| Query `?lang=` | 覆蓋用（debug、分享連結、無 header 客戶端） |
-| Header `Accept-Language` | 主通道；多語時依 q 值取第一個**支援**的語系 |
-| 皆未帶／皆無法識別 | 固定預設 `en` |
+支援：`en`、`zh-HK`、`zh-CN`（`?lang=` 亦接受 `zh_HK`／大小寫變體）。
 
-支援值：`en`、`zh-HK`、`zh-CN`（`?lang=` 亦接受 `zh_HK`／大小寫變體）。不支援的 `?lang=` 會忽略並改看 `Accept-Language`。
+- **公開 API**：依當前語系回業務文案；缺譯文 fallback `en`。JSON 不多出語言欄。
+- **後台 API**：回全部語言欄（`*ZhHk`／`*ZhCn`）。
+- **錯誤／校驗訊息**：同一 Locale。
 
 範例：`GET /api/v1/public/{username}/about?lang=zh-HK`
-
-目前此 Locale 供後續系統錯誤／校驗文案多語使用；業務內容多語與前端語言切換不在本版範圍。
 
 ---
 

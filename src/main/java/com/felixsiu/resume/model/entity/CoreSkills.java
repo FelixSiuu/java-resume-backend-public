@@ -11,11 +11,17 @@ public class CoreSkills {
 		@TableId(type = IdType.AUTO)
 		private Integer id;
 		private String userId;
+		@TableField(updateStrategy = FieldStrategy.ALWAYS)
 		private String summary;
+		@TableField(updateStrategy = FieldStrategy.ALWAYS)
 		private String summaryZhHk;
+		@TableField(updateStrategy = FieldStrategy.ALWAYS)
 		private String summaryZhCn;
+		@TableField(updateStrategy = FieldStrategy.ALWAYS)
 		private String details;
+		@TableField(updateStrategy = FieldStrategy.ALWAYS)
 		private String detailsZhHk;
+		@TableField(updateStrategy = FieldStrategy.ALWAYS)
 		private String detailsZhCn;
 		@TableField(updateStrategy = FieldStrategy.NEVER, insertStrategy = FieldStrategy.NEVER)
 		private LocalDateTime createTime;

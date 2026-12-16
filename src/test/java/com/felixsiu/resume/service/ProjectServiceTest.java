@@ -1,6 +1,7 @@
 package com.felixsiu.resume.service;
 
 import com.felixsiu.resume.exception.BusinessException;
+import com.felixsiu.resume.i18n.SupportedLocale;
 import com.felixsiu.resume.model.converter.ProjectConverter;
 import com.felixsiu.resume.model.dto.ProjectDto;
 import com.felixsiu.resume.model.dto.ProjectSortDto;
@@ -9,12 +10,15 @@ import com.felixsiu.resume.model.entity.Project;
 import com.felixsiu.resume.model.entity.ProjectDetail;
 import com.felixsiu.resume.model.entity.ProjectStack;
 import com.felixsiu.resume.model.vo.BaseVo;
+import com.felixsiu.resume.model.vo.ProjectDetailPublicVo;
 import com.felixsiu.resume.model.vo.ProjectDetailVo;
 import com.felixsiu.resume.model.vo.ProjectImageVo;
+import com.felixsiu.resume.model.vo.ProjectPublicVo;
 import com.felixsiu.resume.model.vo.ProjectVo;
 import com.felixsiu.resume.service.project.ProjectBaseService;
 import com.felixsiu.resume.service.project.ProjectDetailService;
 import com.felixsiu.resume.service.project.ProjectStacksService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,6 +26,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
@@ -59,6 +64,11 @@ class ProjectServiceTest {
 				ReflectionTestUtils.setField(projectService, "projectConverter", projectConverter);
 		}
 		
+		@AfterEach
+		void clearLocale() {
+				LocaleContextHolder.resetLocaleContext();
+		}
+		
 		private Project project(Integer id, String slug) {
 				Project project = new Project();
 				project.setId(id);
@@ -72,6 +82,70 @@ class ProjectServiceTest {
 				projectStack.setStackName(stackName);
 				projectStack.setSortOrder(sortOrder);
 				return projectStack;
+		}
+		
+		private Project localizedProject() {
+				Project project = project(1, "slug-1");
+				project.setSortOrder(10);
+				project.setFeatured(true);
+				project.setName("Resume");
+				project.setNameZhHk("履歷");
+				project.setNameZhCn("简历");
+				project.setValue("Portfolio");
+				project.setValueZhHk("作品集");
+				project.setValueZhCn("作品集简");
+				project.setSummary("Summary");
+				project.setSummaryZhHk("摘要");
+				project.setSummaryZhCn("摘要简");
+				return project;
+		}
+		
+		private ProjectDetail localizedDetail() {
+				ProjectDetail detail = new ProjectDetail();
+				detail.setProjectId(1);
+				detail.setRole("Engineer");
+				detail.setRoleZhHk("工程師");
+				detail.setRoleZhCn("工程师");
+				detail.setDuration("2024");
+				detail.setDurationZhHk("二零二四");
+				detail.setDurationZhCn("二零二四简");
+				detail.setChallenge("Scale");
+				detail.setChallengeZhHk("規模");
+				detail.setChallengeZhCn("规模");
+				detail.setSolution("Cache");
+				detail.setSolutionZhHk("快取");
+				detail.setSolutionZhCn("缓存");
+				detail.setImpact("Faster");
+				detail.setImpactZhHk("更快");
+				detail.setImpactZhCn("更快简");
+				detail.setLiveUrl("https://live.example");
+				detail.setRepoUrl("https://repo.example");
+				return detail;
+		}
+		
+		private ProjectImageVo localizedHero() {
+				ProjectImageVo hero = new ProjectImageVo();
+				hero.setUrl("https://cdn.example/full.jpg");
+				hero.setCaption("Cover");
+				hero.setCaptionZhHk("封面");
+				hero.setCaptionZhCn("封面简");
+				return hero;
+		}
+		
+		private void stubProjectList(Project project, ProjectImageVo hero) {
+				when(projectBaseService.selectList(userId, false)).thenReturn(List.of(project));
+				when(projectStacksService.selectListByProjectIds(List.of(project.getId())))
+								.thenReturn(List.of(stack(project.getId(), "Java", 0)));
+				Map<Integer, ProjectImageVo> heroes = hero == null ? Map.of() : Map.of(project.getId(), hero);
+				when(projectImagesService.getHeroImages(List.of(project.getId()))).thenReturn(heroes);
+		}
+		
+		private void stubProjectDetail(Project project, ProjectDetail detail, ProjectImageVo hero) {
+				when(projectBaseService.selectOneBySlug(userId, project.getSlug())).thenReturn(project);
+				when(projectDetailService.selectOne(project.getId())).thenReturn(detail);
+				when(projectStacksService.selectListByProjectId(project.getId()))
+								.thenReturn(List.of(stack(project.getId(), "Java", 0)));
+				when(projectImagesService.getFullSizeHeroImage(project.getId())).thenReturn(hero);
 		}
 		
 		private ProjectDto createDto(
@@ -98,10 +172,10 @@ class ProjectServiceTest {
 		}
 		
 		@Test
-		void getProjects_shouldReturnEmptyList_whenUserHasNoProjects() {
+		void getProjectsForAdmin_shouldReturnEmptyList_whenUserHasNoProjects() {
 				when(projectBaseService.selectList(userId, false)).thenReturn(List.of());
 				
-				BaseVo<List<ProjectVo>> result = projectService.getProjects(userId, false);
+				BaseVo<List<ProjectVo>> result = projectService.getProjectsForAdmin(userId, false);
 				
 				assertThat(result.getIsSuccess()).isTrue();
 				assertThat(result.getData()).isEmpty();
@@ -111,7 +185,7 @@ class ProjectServiceTest {
 		}
 		
 		@Test
-		void getProjects_shouldGroupStacksByProject_whenProjectsExist() {
+		void getProjectsForAdmin_shouldGroupStacksByProject_whenProjectsExist() {
 				Project p1 = project(1, "slug-1");
 				Project p2 = project(2, "slug-2");
 				ProjectStack s1 = stack(1, "java", 0);
@@ -124,7 +198,7 @@ class ProjectServiceTest {
 				when(projectStacksService.selectListByProjectIds(anyList())).thenReturn(List.of(s1, s2, s3));
 				when(projectImagesService.getHeroImages(List.of(1, 2))).thenReturn(Map.of(1, hero1));
 				
-				BaseVo<List<ProjectVo>> result = projectService.getProjects(userId, false);
+				BaseVo<List<ProjectVo>> result = projectService.getProjectsForAdmin(userId, false);
 				
 				assertThat(result.getIsSuccess()).isTrue();
 				assertThat(result.getData()).hasSize(2);
@@ -137,10 +211,10 @@ class ProjectServiceTest {
 		}
 		
 		@Test
-		void getProjectDetail_shouldThrow_whenSlugInValid() {
+		void getProjectDetailForAdmin_shouldThrow_whenSlugInValid() {
 				String invalidSlug = "  ";
 				
-				assertThatThrownBy(() -> projectService.getProjectDetail(userId, invalidSlug))
+				assertThatThrownBy(() -> projectService.getProjectDetailForAdmin(userId, invalidSlug))
 								.isInstanceOf(BusinessException.class)
 								.extracting(ex -> ((BusinessException) ex).getCode())
 								.isEqualTo("INVALID_SLUG");
@@ -149,11 +223,11 @@ class ProjectServiceTest {
 		}
 		
 		@Test
-		void getProjectDetail_shouldThrow_whenProjectNotFound() {
+		void getProjectDetailForAdmin_shouldThrow_whenProjectNotFound() {
 				String slug = "slug-1";
 				when(projectBaseService.selectOneBySlug(userId, slug)).thenReturn(null);
 				
-				assertThatThrownBy(() -> projectService.getProjectDetail(userId, slug))
+				assertThatThrownBy(() -> projectService.getProjectDetailForAdmin(userId, slug))
 								.isInstanceOf(BusinessException.class)
 								.extracting(ex -> ((BusinessException) ex).getCode())
 								.isEqualTo("PROJECT_NOT_FOUND");
@@ -162,7 +236,7 @@ class ProjectServiceTest {
 		}
 		
 		@Test
-		void getProjectDetail_shouldThrow_whenDetailNotFound() {
+		void getProjectDetailForAdmin_shouldThrow_whenDetailNotFound() {
 				String slug = "slug-1";
 				
 				Project p1 = project(1, "slug-1");
@@ -171,7 +245,7 @@ class ProjectServiceTest {
 				
 				when(projectDetailService.selectOne(p1.getId())).thenReturn(null);
 				
-				assertThatThrownBy(() -> projectService.getProjectDetail(userId, slug))
+				assertThatThrownBy(() -> projectService.getProjectDetailForAdmin(userId, slug))
 								.isInstanceOf(BusinessException.class)
 								.extracting(ex -> ((BusinessException) ex).getCode())
 								.isEqualTo("PROJECT_DETAIL_NOT_FOUND");
@@ -180,29 +254,197 @@ class ProjectServiceTest {
 		}
 		
 		@Test
-		void getProjectDetail_shouldReturnSuccess_whenProjectFound() {
+		void getProjectDetailForAdmin_shouldReturnSuccess_whenProjectFound() {
 				String slug = "slug-1";
 				
 				Project p1 = project(1, "slug-1");
+				p1.setName("Resume");
+				p1.setNameZhHk("履歷");
+				p1.setNameZhCn("简历");
 				ProjectStack s1 = stack(1, "Next.js", 0);
 				ProjectDetail d1 = new ProjectDetail();
 				d1.setRole("role1");
+				d1.setRoleZhHk("角色");
+				d1.setRoleZhCn("角色简");
 				ProjectImageVo hero = new ProjectImageVo();
 				hero.setUrl("https://cdn.example/full.jpg");
 				hero.setCaption("caption");
+				hero.setCaptionZhHk("說明");
+				hero.setCaptionZhCn("说明");
 				
 				when(projectBaseService.selectOneBySlug(userId, slug)).thenReturn(p1);
 				when(projectStacksService.selectListByProjectId(1)).thenReturn(List.of(s1));
 				when(projectDetailService.selectOne(1)).thenReturn(d1);
 				when(projectImagesService.getFullSizeHeroImage(1)).thenReturn(hero);
 				
-				BaseVo<ProjectDetailVo> result = projectService.getProjectDetail(userId, slug);
+				BaseVo<ProjectDetailVo> result = projectService.getProjectDetailForAdmin(userId, slug);
 				
 				assertThat(result.getIsSuccess()).isTrue();
 				assertThat(result.getData().getSlug()).isEqualTo("slug-1");
 				assertThat(result.getData().getStacks()).containsExactly("Next.js");
 				assertThat(result.getData().getRole()).isEqualTo("role1");
+				assertThat(result.getData().getName()).isEqualTo("Resume");
+				assertThat(result.getData().getNameZhHk()).isEqualTo("履歷");
+				assertThat(result.getData().getNameZhCn()).isEqualTo("简历");
+				assertThat(result.getData().getRoleZhHk()).isEqualTo("角色");
+				assertThat(result.getData().getRoleZhCn()).isEqualTo("角色简");
 				assertThat(result.getData().getHeroImage()).isSameAs(hero);
+				assertThat(result.getData().getHeroImage().getCaptionZhHk()).isEqualTo("說明");
+		}
+		
+		@Test
+		void getProjectsForPublic_shouldReturnEmptyList_whenUserHasNoProjects() {
+				when(projectBaseService.selectList(userId, false)).thenReturn(List.of());
+				
+				BaseVo<List<ProjectPublicVo>> result = projectService.getProjectsForPublic(userId, false);
+				
+				assertThat(result.getIsSuccess()).isTrue();
+				assertThat(result.getData()).isEmpty();
+				verifyNoInteractions(projectStacksService, projectImagesService);
+		}
+		
+		@Test
+		void getProjectsForPublic_shouldSelectZhHkFields_whenTranslationsExist() {
+				LocaleContextHolder.setLocale(SupportedLocale.ZH_HK);
+				Project project = localizedProject();
+				stubProjectList(project, localizedHero());
+				
+				ProjectPublicVo vo = projectService.getProjectsForPublic(userId, false).getData().get(0);
+				
+				assertThat(vo.getSlug()).isEqualTo("slug-1");
+				assertThat(vo.getStacks()).containsExactly("Java");
+				assertThat(vo.getName()).isEqualTo("履歷");
+				assertThat(vo.getValue()).isEqualTo("作品集");
+				assertThat(vo.getSummary()).isEqualTo("摘要");
+				assertThat(vo.getHeroImage().getUrl()).isEqualTo("https://cdn.example/full.jpg");
+				assertThat(vo.getHeroImage().getCaption()).isEqualTo("封面");
+		}
+		
+		@Test
+		void getProjectsForPublic_shouldSelectZhCnFields_whenTranslationsExist() {
+				LocaleContextHolder.setLocale(SupportedLocale.ZH_CN);
+				stubProjectList(localizedProject(), localizedHero());
+				
+				ProjectPublicVo vo = projectService.getProjectsForPublic(userId, false).getData().get(0);
+				
+				assertThat(vo.getName()).isEqualTo("简历");
+				assertThat(vo.getValue()).isEqualTo("作品集简");
+				assertThat(vo.getSummary()).isEqualTo("摘要简");
+				assertThat(vo.getHeroImage().getCaption()).isEqualTo("封面简");
+		}
+		
+		@Test
+		void getProjectsForPublic_shouldUseDefaultFields_whenLocaleIsEn() {
+				LocaleContextHolder.setLocale(SupportedLocale.EN);
+				stubProjectList(localizedProject(), localizedHero());
+				
+				ProjectPublicVo vo = projectService.getProjectsForPublic(userId, false).getData().get(0);
+				
+				assertThat(vo.getName()).isEqualTo("Resume");
+				assertThat(vo.getValue()).isEqualTo("Portfolio");
+				assertThat(vo.getSummary()).isEqualTo("Summary");
+				assertThat(vo.getHeroImage().getCaption()).isEqualTo("Cover");
+		}
+		
+		@Test
+		void getProjectsForPublic_shouldFallbackPerField_whenSomeTranslationsMissing() {
+				LocaleContextHolder.setLocale(SupportedLocale.ZH_HK);
+				Project project = localizedProject();
+				project.setNameZhHk("  ");
+				project.setSummaryZhHk(null);
+				ProjectImageVo hero = localizedHero();
+				hero.setCaptionZhHk("");
+				stubProjectList(project, hero);
+				
+				ProjectPublicVo vo = projectService.getProjectsForPublic(userId, false).getData().get(0);
+				
+				assertThat(vo.getName()).isEqualTo("Resume");
+				assertThat(vo.getValue()).isEqualTo("作品集");
+				assertThat(vo.getSummary()).isEqualTo("Summary");
+				assertThat(vo.getHeroImage().getCaption()).isEqualTo("Cover");
+		}
+		
+		@Test
+		void getProjectsForPublic_shouldAllowNullHeroImage() {
+				LocaleContextHolder.setLocale(SupportedLocale.EN);
+				stubProjectList(localizedProject(), null);
+				
+				ProjectPublicVo vo = projectService.getProjectsForPublic(userId, false).getData().get(0);
+				
+				assertThat(vo.getName()).isEqualTo("Resume");
+				assertThat(vo.getHeroImage()).isNull();
+		}
+		
+		@Test
+		void getProjectDetailForPublic_shouldThrow_whenSlugInValid() {
+				assertThatThrownBy(() -> projectService.getProjectDetailForPublic(userId, "  "))
+								.isInstanceOf(BusinessException.class)
+								.extracting(ex -> ((BusinessException) ex).getCode())
+								.isEqualTo("INVALID_SLUG");
+				
+				verifyNoInteractions(projectBaseService, projectDetailService, projectStacksService);
+		}
+		
+		@Test
+		void getProjectDetailForPublic_shouldSelectZhHkFields_whenTranslationsExist() {
+				LocaleContextHolder.setLocale(SupportedLocale.ZH_HK);
+				Project project = localizedProject();
+				stubProjectDetail(project, localizedDetail(), localizedHero());
+				
+				ProjectDetailPublicVo vo = projectService.getProjectDetailForPublic(userId, project.getSlug()).getData();
+				
+				assertThat(vo.getSlug()).isEqualTo("slug-1");
+				assertThat(vo.getStacks()).containsExactly("Java");
+				assertThat(vo.getName()).isEqualTo("履歷");
+				assertThat(vo.getValue()).isEqualTo("作品集");
+				assertThat(vo.getSummary()).isEqualTo("摘要");
+				assertThat(vo.getRole()).isEqualTo("工程師");
+				assertThat(vo.getDuration()).isEqualTo("二零二四");
+				assertThat(vo.getChallenge()).isEqualTo("規模");
+				assertThat(vo.getSolution()).isEqualTo("快取");
+				assertThat(vo.getImpact()).isEqualTo("更快");
+				assertThat(vo.getLiveUrl()).isEqualTo("https://live.example");
+				assertThat(vo.getRepoUrl()).isEqualTo("https://repo.example");
+				assertThat(vo.getHeroImage().getCaption()).isEqualTo("封面");
+		}
+		
+		@Test
+		void getProjectDetailForPublic_shouldUseDefaultFields_whenLocaleIsEn() {
+				LocaleContextHolder.setLocale(SupportedLocale.EN);
+				Project project = localizedProject();
+				stubProjectDetail(project, localizedDetail(), localizedHero());
+				
+				ProjectDetailPublicVo vo = projectService.getProjectDetailForPublic(userId, project.getSlug()).getData();
+				
+				assertThat(vo.getName()).isEqualTo("Resume");
+				assertThat(vo.getRole()).isEqualTo("Engineer");
+				assertThat(vo.getDuration()).isEqualTo("2024");
+				assertThat(vo.getChallenge()).isEqualTo("Scale");
+				assertThat(vo.getSolution()).isEqualTo("Cache");
+				assertThat(vo.getImpact()).isEqualTo("Faster");
+				assertThat(vo.getHeroImage().getCaption()).isEqualTo("Cover");
+		}
+		
+		@Test
+		void getProjectDetailForPublic_shouldFallbackPerField_whenSomeTranslationsMissing() {
+				LocaleContextHolder.setLocale(SupportedLocale.ZH_CN);
+				Project project = localizedProject();
+				project.setValueZhCn(null);
+				ProjectDetail detail = localizedDetail();
+				detail.setRoleZhCn("  ");
+				detail.setImpactZhCn(null);
+				ProjectImageVo hero = localizedHero();
+				hero.setCaptionZhCn("");
+				stubProjectDetail(project, detail, hero);
+				
+				ProjectDetailPublicVo vo = projectService.getProjectDetailForPublic(userId, project.getSlug()).getData();
+				
+				assertThat(vo.getName()).isEqualTo("简历");
+				assertThat(vo.getValue()).isEqualTo("Portfolio");
+				assertThat(vo.getRole()).isEqualTo("Engineer");
+				assertThat(vo.getDuration()).isEqualTo("二零二四简");
+				assertThat(vo.getImpact()).isEqualTo("Faster");
+				assertThat(vo.getHeroImage().getCaption()).isEqualTo("Cover");
 		}
 		
 		@Test

@@ -96,8 +96,8 @@ jwt:
 app:
   cors:
     allowed-origins:
-      - "https://web-profolio-felix.vercel.app"
-      - "https://web-profolio-admin.vercel.app"
+      - "https://web-portfolio-felixsiu.vercel.app"
+      - "https://web-resume-admin.vercel.app"
   mail:
     from: ${SPRING_MAIL_FROM}
     frontend-base-url: ${APP_FRONTEND_BASE_URL}

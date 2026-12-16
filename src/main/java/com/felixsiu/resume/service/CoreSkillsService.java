@@ -1,30 +1,32 @@
 package com.felixsiu.resume.service;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.felixsiu.resume.exception.BusinessException;
+import com.felixsiu.resume.i18n.SupportedLocale;
 import com.felixsiu.resume.model.ErrorMap;
 import com.felixsiu.resume.model.dto.SkillDto;
 import com.felixsiu.resume.model.entity.CoreSkills;
 import com.felixsiu.resume.model.vo.BaseVo;
+import com.felixsiu.resume.model.vo.CoreSkillPublicVo;
 import com.felixsiu.resume.model.vo.CoreSkillVo;
-import com.felixsiu.resume.repository.CoreSkillsMapper;
+import com.felixsiu.resume.service.coreskills.CoreSkillsBaseService;
 import com.felixsiu.resume.utils.CacheKeys;
 import com.felixsiu.resume.utils.MyRedisTemplate;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 @Slf4j
 @Service
 public class CoreSkillsService {
 		@Autowired
-		CoreSkillsMapper coreSkillsMapper;
-		
+		private CoreSkillsBaseService coreSkillsBaseService;
 		@Autowired
 		private MyRedisTemplate myRedisTemplate;  // ✅ 使用自定义模板
 		
@@ -34,65 +36,109 @@ public class CoreSkillsService {
 		/**
 		 * 獲取技能
 		 */
-		public BaseVo<List<CoreSkillVo>> getCoreSkills(String userId) {
+		private List<CoreSkills> getCoreSkills(String userId) {
 				String cacheKey = CacheKeys.skills(userId);
 				
 				// 先從 Redis 查
-				List<CoreSkillVo> cached = myRedisTemplate.get(cacheKey, new TypeReference<List<CoreSkillVo>>() {
+				List<CoreSkills> cached = myRedisTemplate.get(cacheKey, new TypeReference<List<CoreSkills>>() {
 				});
 				if (cached != null) {
 						log.debug("cache hit");
-						return BaseVo.success(cached);
+						return cached;
 				}
 				
 				// 2. 缓存未命中，查 MySQL
 				log.debug("cache miss, querying DB");
 				
-				LambdaQueryWrapper<CoreSkills> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-				lambdaQueryWrapper.eq(CoreSkills::getUserId, userId);
-				List<CoreSkills> coreSkillsList = coreSkillsMapper.selectList(lambdaQueryWrapper);
+				List<CoreSkills> coreSkillsList = coreSkillsBaseService.queryListByUserId(userId);
+				
+				// 3. 寫入緩存
+				myRedisTemplate.set(cacheKey, coreSkillsList, CACHE_TTL, CACHE_TTL_UNIT);
+				
+				return coreSkillsList;
+		}
+		
+		/**
+		 * 獲取技能 (admin)
+		 */
+		public BaseVo<List<CoreSkillVo>> getCoreSkillsForAdmin(String userId) {
+				List<CoreSkills> coreSkillsList = getCoreSkills(userId);
 				
 				List<CoreSkillVo> coreSkillVoList = coreSkillsList.stream().map(e -> {
 						CoreSkillVo vo = new CoreSkillVo();
 						vo.setId(e.getId());
 						vo.setSummary(e.getSummary());
+						vo.setSummaryZhHk(e.getSummaryZhHk());
+						vo.setSummaryZhCn(e.getSummaryZhCn());
 						vo.setDetails(e.getDetails());
+						vo.setDetailsZhHk(e.getDetailsZhHk());
+						vo.setDetailsZhCn(e.getDetailsZhCn());
 						vo.setCreateTime(e.getCreateTime());
 						vo.setUpdateTime(e.getUpdateTime());
 						return vo;
 				}).toList();
 				
-				// 3. 寫入緩存
-				myRedisTemplate.set(cacheKey, coreSkillVoList, CACHE_TTL, CACHE_TTL_UNIT);
-				
 				return BaseVo.success(coreSkillVoList);
+		}
+		
+		/**
+		 * 獲取技能 (public)
+		 */
+		public BaseVo<List<CoreSkillPublicVo>> getCoreSkillsForPublic(String userId) {
+				List<CoreSkills> coreSkillsList = getCoreSkills(userId);
+				Locale requestLocale = LocaleContextHolder.getLocale();
+				
+				List<CoreSkillPublicVo> voList = coreSkillsList.stream().map(e -> {
+						String summary;
+						if (SupportedLocale.ZH_HK.equals(requestLocale) && StringUtils.hasText(e.getSummaryZhHk())) {
+								summary = e.getSummaryZhHk();
+						} else if (SupportedLocale.ZH_CN.equals(requestLocale) && StringUtils.hasText(e.getSummaryZhCn())) {
+								summary = e.getSummaryZhCn();
+						} else {
+								summary = e.getSummary();
+						}
+						
+						String details;
+						if (SupportedLocale.ZH_HK.equals(requestLocale) && StringUtils.hasText(e.getDetailsZhHk())) {
+								details = e.getDetailsZhHk();
+						} else if (SupportedLocale.ZH_CN.equals(requestLocale) && StringUtils.hasText(e.getDetailsZhCn())) {
+								details = e.getDetailsZhCn();
+						} else {
+								details = e.getDetails();
+						}
+						
+						CoreSkillPublicVo vo = new CoreSkillPublicVo();
+						vo.setId(e.getId());
+						vo.setSummary(summary);
+						vo.setDetails(details);
+						vo.setCreateTime(e.getCreateTime());
+						vo.setUpdateTime(e.getUpdateTime());
+						return vo;
+				}).toList();
+				
+				return BaseVo.success(voList);
 		}
 		
 		/**
 		 * 編輯某個技能
 		 */
-		public BaseVo<Void> editSkill(Integer id, SkillDto skillDto, String userId) throws RuntimeException {
+		public BaseVo<Void> editSkill(Integer id, SkillDto skillDto, String userId) {
 				
 				if (skillDto == null || !StringUtils.hasText(skillDto.summary()) || !StringUtils.hasText(skillDto.details())) {
 						throw new BusinessException(ErrorMap.MISSING_PARAM);
 				}
 				
-				String summary = skillDto.summary();
-				String details = skillDto.details();
-				
-				CoreSkills coreSkills = new CoreSkills();
-				coreSkills.setId(id);
-				coreSkills.setUserId(userId);
-				coreSkills.setSummary(summary);
-				coreSkills.setSummaryZhHk(skillDto.summaryZhHk());
-				coreSkills.setSummaryZhCn(skillDto.summaryZhCn());
-				coreSkills.setDetails(details);
-				coreSkills.setDetailsZhHk(skillDto.detailsZhHk());
-				coreSkills.setDetailsZhCn(skillDto.detailsZhCn());
-				
-				int res = coreSkillsMapper.updateById(coreSkills);
-				
-				if (res == 0) {
+				boolean updateSuccess = coreSkillsBaseService.updateByUserIdAndPK(
+								id,
+								userId,
+								skillDto.summary(),
+								skillDto.summaryZhHk(),
+								skillDto.summaryZhCn(),
+								skillDto.details(),
+								skillDto.detailsZhHk(),
+								skillDto.detailsZhCn()
+				);
+				if (!updateSuccess) {
 						throw new BusinessException(ErrorMap.CONTENT_UNCHANGED);
 				}
 				
@@ -104,14 +150,10 @@ public class CoreSkillsService {
 		/**
 		 * 刪除某個技能
 		 */
-		public BaseVo<Void> deleteSkill(Integer id, String userId) throws RuntimeException {
+		public BaseVo<Void> deleteSkill(Integer id, String userId) {
 				
-				LambdaQueryWrapper<CoreSkills> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-				lambdaQueryWrapper.eq(CoreSkills::getUserId, userId).eq(CoreSkills::getId, id);
-				
-				int res = coreSkillsMapper.delete(lambdaQueryWrapper);
-				
-				if (res == 0) {
+				boolean deleteSuccess = coreSkillsBaseService.deleteByUserIdAndPK(id, userId);
+				if (!deleteSuccess) {
 						throw new BusinessException(ErrorMap.RESOURCE_NOT_FOUND);
 				}
 				
@@ -123,26 +165,23 @@ public class CoreSkillsService {
 		/**
 		 * 添加技能
 		 */
-		public BaseVo<Void> addSkill(SkillDto skillDto, String userId) throws RuntimeException {
+		public BaseVo<Void> addSkill(SkillDto skillDto, String userId) {
 				
 				if (skillDto == null || !StringUtils.hasText(skillDto.summary()) || !StringUtils.hasText(skillDto.details())) {
 						throw new BusinessException(ErrorMap.MISSING_PARAM);
 				}
 				
-				String summary = skillDto.summary();
-				String details = skillDto.details();
 				CoreSkills coreSkills = new CoreSkills();
 				coreSkills.setUserId(userId);
-				coreSkills.setSummary(summary);
+				coreSkills.setSummary(skillDto.summary());
 				coreSkills.setSummaryZhHk(skillDto.summaryZhHk());
 				coreSkills.setSummaryZhCn(skillDto.summaryZhCn());
-				coreSkills.setDetails(details);
+				coreSkills.setDetails(skillDto.details());
 				coreSkills.setDetailsZhHk(skillDto.detailsZhHk());
 				coreSkills.setDetailsZhCn(skillDto.detailsZhCn());
 				
-				int res = coreSkillsMapper.insert(coreSkills);
-				
-				if (res == 0) {
+				boolean insertSuccess = coreSkillsBaseService.insert(coreSkills);
+				if (!insertSuccess) {
 						throw new BusinessException(ErrorMap.CREATE_FAILED);
 				}
 				

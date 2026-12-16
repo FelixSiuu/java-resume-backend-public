@@ -46,10 +46,10 @@ public class ResumeService {
 		
 		public String getResume(Model model, @RequestAttribute("userId") String userId) {
 				// 1. 獲取所有數據
-				List<AboutVo> aboutList = aboutService.getAboutMe(userId).getData();
-				List<CoreSkillVo> skillsList = coreSkillsService.getCoreSkills(userId).getData();
-				List<EducationVo> eduList = educationService.getEducation(userId).getData();
-				List<WorkingExperienceVo> expList = workingExpService.getWorkingExperiences(userId).getData();
+				List<AboutVo> aboutList = aboutService.getAboutMeForAdmin(userId).getData();
+				List<CoreSkillVo> skillsList = coreSkillsService.getCoreSkillsForAdmin(userId).getData();
+				List<EducationVo> eduList = educationService.getEducationForAdmin(userId).getData();
+				List<WorkingExperienceVo> expList = workingExpService.getWorkingExperiencesForAdmin(userId).getData();
 				ContactPublicVo contact = contactService.getContactForPublicApi(userId).getData();
 				Map<String, String> socialLinks = contact.getSocialLinks();
 				String avatarDataUrl = avatarService.getAvatarBase(userId);
@@ -92,10 +92,10 @@ public class ResumeService {
 		
 		public ResponseEntity<InputStreamResource> exportPdf(String userId) throws IOException {
 				// 1. 獲取所有數據
-				List<AboutVo> aboutList = aboutService.getAboutMe(userId).getData();
-				List<CoreSkillVo> skillsList = coreSkillsService.getCoreSkills(userId).getData();
-				List<EducationVo> eduList = educationService.getEducation(userId).getData();
-				List<WorkingExperienceVo> expList = workingExpService.getWorkingExperiences(userId).getData();
+				List<AboutVo> aboutList = aboutService.getAboutMeForAdmin(userId).getData();
+				List<CoreSkillVo> skillsList = coreSkillsService.getCoreSkillsForAdmin(userId).getData();
+				List<EducationVo> eduList = educationService.getEducationForAdmin(userId).getData();
+				List<WorkingExperienceVo> expList = workingExpService.getWorkingExperiencesForAdmin(userId).getData();
 				ContactPublicVo contact = contactService.getContactForPublicApi(userId).getData();
 				Map<String, String> socialLinks = contact.getSocialLinks();
 				String avatarDataUrl = avatarService.getAvatarBase(userId);

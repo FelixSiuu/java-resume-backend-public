@@ -9,10 +9,7 @@ import com.felixsiu.resume.model.dto.ProjectStackDto;
 import com.felixsiu.resume.model.entity.Project;
 import com.felixsiu.resume.model.entity.ProjectDetail;
 import com.felixsiu.resume.model.entity.ProjectStack;
-import com.felixsiu.resume.model.vo.BaseVo;
-import com.felixsiu.resume.model.vo.ProjectDetailVo;
-import com.felixsiu.resume.model.vo.ProjectImageVo;
-import com.felixsiu.resume.model.vo.ProjectVo;
+import com.felixsiu.resume.model.vo.*;
 import com.felixsiu.resume.service.project.ProjectBaseService;
 import com.felixsiu.resume.service.project.ProjectDetailService;
 import com.felixsiu.resume.service.project.ProjectStacksService;
@@ -82,11 +79,11 @@ public class ProjectService {
 		 * @param featured 是否只查詢突出的文章
 		 * @return 項目列表
 		 */
-		public BaseVo<List<ProjectVo>> getProjects(String userId, boolean featured) {
+		private List<ProjectVo> getProjects(String userId, boolean featured) {
 				
 				List<Project> projectList = projectBaseService.selectList(userId, featured);
 				
-				if (projectList.isEmpty()) return BaseVo.success(List.of());
+				if (projectList.isEmpty()) return List.of();
 				
 				List<Integer> projectIds = projectList.stream().map(Project::getId).toList();
 				List<ProjectStack> projectStackList = projectStacksService.selectListByProjectIds(projectIds);
@@ -96,7 +93,7 @@ public class ProjectService {
 								.stream()
 								.collect(Collectors.groupingBy(ProjectStack::getProjectId));
 				
-				List<ProjectVo> projectVoList = projectList
+				return projectList
 								.stream()
 								.map(project -> projectConverter.convertProjectVo(
 												project,
@@ -104,8 +101,20 @@ public class ProjectService {
 												heroImagesMap.get(project.getId())
 								))
 								.collect(Collectors.toList());
-				
-				return BaseVo.success(projectVoList);
+		}
+		
+		/**
+		 * 獲取項目列表 (admin)
+		 */
+		public BaseVo<List<ProjectVo>> getProjectsForAdmin(String userId, boolean featured) {
+				return BaseVo.success(getProjects(userId, featured));
+		}
+		
+		/**
+		 * 獲取項目列表 (public)
+		 */
+		public BaseVo<List<ProjectPublicVo>> getProjectsForPublic(String userId, boolean featured) {
+				return BaseVo.success(projectConverter.convertProjectListPublicVo(getProjects(userId, featured)));
 		}
 		
 		/**
@@ -115,7 +124,7 @@ public class ProjectService {
 		 * @param querySlug 查詢的slug
 		 * @return 項目細節
 		 */
-		public BaseVo<ProjectDetailVo> getProjectDetail(String userId, String querySlug) {
+		private ProjectDetailVo getProjectDetail(String userId, String querySlug) {
 				
 				if (querySlug == null || querySlug.trim().isEmpty()) {
 						throw new BusinessException(ErrorMap.INVALID_SLUG);
@@ -141,9 +150,21 @@ public class ProjectService {
 				
 				ProjectImageVo projectImageVo = projectImagesService.getFullSizeHeroImage(queryProjectId);
 				
-				ProjectDetailVo projectDetailVo = projectConverter.convertProjectDetailVo(foundProject, foundProjectDetail, projectStackVoList, projectImageVo);
-				
-				return BaseVo.success(projectDetailVo);
+				return projectConverter.convertProjectDetailVo(foundProject, foundProjectDetail, projectStackVoList, projectImageVo);
+		}
+		
+		/**
+		 * 獲取項目詳情 (admin)
+		 */
+		public BaseVo<ProjectDetailVo> getProjectDetailForAdmin(String userId, String querySlug) {
+				return BaseVo.success(getProjectDetail(userId, querySlug));
+		}
+		
+		/**
+		 * 獲取項目詳情 (admin)
+		 */
+		public BaseVo<ProjectDetailPublicVo> getProjectDetailForPublic(String userId, String querySlug) {
+				return BaseVo.success(projectConverter.convertProjectDetailPublicVo(getProjectDetail(userId, querySlug)));
 		}
 		
 		/**

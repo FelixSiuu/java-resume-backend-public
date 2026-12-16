@@ -36,7 +36,7 @@ public class CoreSkillsController {
 						@Parameter(hidden = true)
 						@RequestAttribute("userId") String userId
 		) {
-				return coreSkillsService.getCoreSkills(userId);
+				return coreSkillsService.getCoreSkillsForAdmin(userId);
 		}
 		
 		@PutMapping("/{id}")

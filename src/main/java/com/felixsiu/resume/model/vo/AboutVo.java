@@ -8,6 +8,8 @@ import java.time.LocalDateTime;
 public class AboutVo {
 		private Integer id;
 		private String paragraph;
+		private String paragraphZhHk;
+		private String paragraphZhCn;
 		private LocalDateTime createTime;
 		private LocalDateTime updateTime;
 }

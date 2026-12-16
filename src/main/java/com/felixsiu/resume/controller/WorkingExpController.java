@@ -35,7 +35,7 @@ public class WorkingExpController {
 						@Parameter(hidden = true)
 						@RequestAttribute("userId") String userId
 		) {
-				return workingExpService.getWorkingExperiences(userId);
+				return workingExpService.getWorkingExperiencesForAdmin(userId);
 		}
 		
 		/**
