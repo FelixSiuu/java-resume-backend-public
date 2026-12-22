@@ -98,6 +98,9 @@ app:
     allowed-origins:
       - "https://web-portfolio-felixsiu.vercel.app"
       - "https://web-resume-admin.vercel.app"
+      - "https://admin.felixsiu.lol"
+      - "https://admin-preview.felixsiu.lol"
+      - "https://portfolio.felixsiu.lol"
   mail:
     from: ${SPRING_MAIL_FROM}
     frontend-base-url: ${APP_FRONTEND_BASE_URL}

@@ -1,6 +1,7 @@
 package com.felixsiu.resume.service;
 
 import com.felixsiu.resume.exception.BusinessException;
+import com.felixsiu.resume.i18n.LocaleMessageResolver;
 import com.felixsiu.resume.model.EmailTokenMap;
 import com.felixsiu.resume.model.ErrorMap;
 import com.felixsiu.resume.model.dto.ChangePasswordDto;
@@ -38,6 +39,13 @@ public class AccountService {
 		private EmailTokenBaseService emailTokenBaseService;
 		@Autowired
 		private MyRedisTemplate myRedisTemplate;
+		@Autowired
+		private LocaleMessageResolver localeMessageResolver;
+		
+		private static final String EMAIL_NEXT_PENDING = "EMAIL_NEXT_PENDING";
+		private static final String EMAIL_NEXT_BIND = "EMAIL_NEXT_BIND";
+		private static final String EMAIL_NEXT_VERIFY = "EMAIL_NEXT_VERIFY";
+		private static final String EMAIL_NEXT_VERIFIED = "EMAIL_NEXT_VERIFIED";
 		
 		/**
 		 * set account delete time,
@@ -172,11 +180,11 @@ public class AccountService {
 				return BaseVo.success(pendingEmailVo(newEmail));
 		}
 		
-		private static EmailVo pendingEmailVo(String email) {
+		private EmailVo pendingEmailVo(String email) {
 				EmailVo vo = new EmailVo();
 				vo.setEmail(email);
 				vo.setVerified(false);
-				vo.setNextStepMessage("We have sent a verification link to your email address. Please check your inbox (and spam folder).");
+				vo.setNextStepMessage(localeMessageResolver.resolve(EMAIL_NEXT_PENDING));
 				return vo;
 		}
 		
@@ -199,11 +207,11 @@ public class AccountService {
 				String nextStep = null;
 				
 				if (email == null) {
-						nextStep = "For your account security, please bind your email address.";
+						nextStep = localeMessageResolver.resolve(EMAIL_NEXT_BIND);
 				} else if (emailVerifiedAt == null) {
-						nextStep = "Please verify your email address.";
+						nextStep = localeMessageResolver.resolve(EMAIL_NEXT_VERIFY);
 				} else {
-						nextStep = "This email address is already verified.";
+						nextStep = localeMessageResolver.resolve(EMAIL_NEXT_VERIFIED);
 				}
 				
 				EmailVo vo = new EmailVo();

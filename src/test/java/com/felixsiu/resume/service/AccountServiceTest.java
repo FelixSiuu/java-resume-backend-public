@@ -1,6 +1,7 @@
 package com.felixsiu.resume.service;
 
 import com.felixsiu.resume.exception.BusinessException;
+import com.felixsiu.resume.i18n.LocaleMessageResolver;
 import com.felixsiu.resume.model.EmailTokenMap;
 import com.felixsiu.resume.model.ErrorMap;
 import com.felixsiu.resume.model.dto.ChangePasswordDto;
@@ -46,8 +47,20 @@ class AccountServiceTest {
 		private MyRedisTemplate myRedisTemplate;
 		@Mock
 		private HttpServletResponse response;
+		@Mock
+		private LocaleMessageResolver localeMessageResolver;
 		@InjectMocks
 		private AccountService accountService;
+		
+		private static final String PENDING_EN =
+						"We have sent a verification link to your email address. Please check your inbox (and spam folder).";
+		private static final String BIND_EN = "For your account security, please bind your email address.";
+		private static final String VERIFY_EN = "Please verify your email address.";
+		private static final String VERIFIED_EN = "This email address is already verified.";
+		private static final String VERIFIED_ZH_HK = "此電子郵箱已驗證。";
+		private static final String VERIFIED_ZH_CN = "此电子邮箱已验证。";
+		private static final String PENDING_ZH_HK = "我們已將驗證連結寄到你的電子郵箱。請檢查收件匣（及垃圾郵件匣）。";
+		private static final String PENDING_ZH_CN = "我们已将验证链接寄到你的电子邮箱。请检查收件箱（及垃圾邮件箱）。";
 		
 		private final EmailTokenMap purposeVerifyEmail = EmailTokenMap.VERIFY;
 		private final EmailTokenMap purposeDelete = EmailTokenMap.DELETE;
@@ -380,13 +393,14 @@ class AccountServiceTest {
 				when(accountBaseService.selectByPK(userId)).thenReturn(user);
 				when(accountBaseService.countEmail(email)).thenReturn(0L);
 				when(accountBaseService.updateEmailByPK(userId, email, null)).thenReturn(true);
+				when(localeMessageResolver.resolve("EMAIL_NEXT_PENDING")).thenReturn(PENDING_EN);
 				
 				BaseVo<EmailVo> result = accountService.updateEmail(userId, dto);
 				
 				assertThat(result.getIsSuccess()).isTrue();
 				assertThat(result.getData().getEmail()).isEqualTo(email);
 				assertThat(result.getData().getVerified()).isFalse();
-				assertThat(result.getData().getNextStepMessage()).isNotBlank();
+				assertThat(result.getData().getNextStepMessage()).isEqualTo(PENDING_EN);
 				verify(accountBaseService).updateEmailByPK(userId, email, null);
 				verify(emailTokenService).sendVerifyTokenEmail(email, userId, purposeVerifyEmail);
 		}
@@ -401,12 +415,14 @@ class AccountServiceTest {
 				EmailDto dto = new EmailDto(email);
 				
 				when(accountBaseService.selectByPK(userId)).thenReturn(user);
+				when(localeMessageResolver.resolve("EMAIL_NEXT_PENDING")).thenReturn(PENDING_EN);
 				
 				BaseVo<EmailVo> result = accountService.updateEmail(userId, dto);
 				
 				assertThat(result.getIsSuccess()).isTrue();
 				assertThat(result.getData().getEmail()).isEqualTo(email);
 				assertThat(result.getData().getVerified()).isFalse();
+				assertThat(result.getData().getNextStepMessage()).isEqualTo(PENDING_EN);
 				verify(accountBaseService, never()).countEmail(anyString());
 				verify(accountBaseService, never()).updateEmailByPK(anyString(), anyString(), any());
 				verify(emailTokenService).sendVerifyTokenEmail(email, userId, purposeVerifyEmail);
@@ -506,12 +522,14 @@ class AccountServiceTest {
 				when(accountBaseService.selectByPK(userId)).thenReturn(user);
 				when(accountBaseService.countEmail(newEmail)).thenReturn(0L);
 				when(accountBaseService.updateEmailByPK(userId, newEmail, null)).thenReturn(true);
+				when(localeMessageResolver.resolve("EMAIL_NEXT_PENDING")).thenReturn(PENDING_EN);
 				
 				BaseVo<EmailVo> result = accountService.updateEmail(userId, dto);
 				
 				assertThat(result.getIsSuccess()).isTrue();
 				assertThat(result.getData().getEmail()).isEqualTo(newEmail);
 				assertThat(result.getData().getVerified()).isFalse();
+				assertThat(result.getData().getNextStepMessage()).isEqualTo(PENDING_EN);
 				verify(accountBaseService).updateEmailByPK(userId, newEmail, null);
 				verify(emailTokenService).sendVerifyTokenEmail(newEmail, userId, purposeVerifyEmail);
 		}
@@ -539,14 +557,14 @@ class AccountServiceTest {
 				user.setEmailVerifiedAt(null);
 				
 				when(accountBaseService.selectByPK(userId)).thenReturn(user);
+				when(localeMessageResolver.resolve("EMAIL_NEXT_BIND")).thenReturn(BIND_EN);
 				
 				BaseVo<EmailVo> result = accountService.queryEmailStatus(userId);
 				
 				assertThat(result.getIsSuccess()).isTrue();
 				assertThat(result.getData().getEmail()).isNull();
 				assertThat(result.getData().getVerified()).isFalse();
-				assertThat(result.getData().getNextStepMessage())
-								.contains("please bind your email address");
+				assertThat(result.getData().getNextStepMessage()).isEqualTo(BIND_EN);
 		}
 		
 		@Test
@@ -558,14 +576,14 @@ class AccountServiceTest {
 				user.setEmailVerifiedAt(null);
 				
 				when(accountBaseService.selectByPK(userId)).thenReturn(user);
+				when(localeMessageResolver.resolve("EMAIL_NEXT_VERIFY")).thenReturn(VERIFY_EN);
 				
 				BaseVo<EmailVo> result = accountService.queryEmailStatus(userId);
 				
 				assertThat(result.getIsSuccess()).isTrue();
 				assertThat(result.getData().getEmail()).isEqualTo(email);
 				assertThat(result.getData().getVerified()).isFalse();
-				assertThat(result.getData().getNextStepMessage())
-								.contains("Please verify your email address");
+				assertThat(result.getData().getNextStepMessage()).isEqualTo(VERIFY_EN);
 		}
 		
 		@Test
@@ -577,13 +595,81 @@ class AccountServiceTest {
 				user.setEmailVerifiedAt(LocalDateTime.now());
 				
 				when(accountBaseService.selectByPK(userId)).thenReturn(user);
+				when(localeMessageResolver.resolve("EMAIL_NEXT_VERIFIED")).thenReturn(VERIFIED_EN);
 				
 				BaseVo<EmailVo> result = accountService.queryEmailStatus(userId);
 				
 				assertThat(result.getIsSuccess()).isTrue();
 				assertThat(result.getData().getEmail()).isEqualTo(email);
 				assertThat(result.getData().getVerified()).isTrue();
-				assertThat(result.getData().getNextStepMessage())
-								.contains("already verified");
+				assertThat(result.getData().getNextStepMessage()).isEqualTo(VERIFIED_EN);
+		}
+		
+		@Test
+		void queryEmailStatus_shouldReturnResolvedVerifiedHint_whenZhHk() {
+				String userId = "uuid-123";
+				String email = "verified@example.com";
+				User user = createUser(userId, "felix", "encoded");
+				user.setEmail(email);
+				user.setEmailVerifiedAt(LocalDateTime.now());
+				
+				when(accountBaseService.selectByPK(userId)).thenReturn(user);
+				when(localeMessageResolver.resolve("EMAIL_NEXT_VERIFIED")).thenReturn(VERIFIED_ZH_HK);
+				
+				BaseVo<EmailVo> result = accountService.queryEmailStatus(userId);
+				
+				assertThat(result.getData().getNextStepMessage()).isEqualTo(VERIFIED_ZH_HK);
+		}
+		
+		@Test
+		void queryEmailStatus_shouldReturnResolvedVerifiedHint_whenZhCn() {
+				String userId = "uuid-123";
+				String email = "verified@example.com";
+				User user = createUser(userId, "felix", "encoded");
+				user.setEmail(email);
+				user.setEmailVerifiedAt(LocalDateTime.now());
+				
+				when(accountBaseService.selectByPK(userId)).thenReturn(user);
+				when(localeMessageResolver.resolve("EMAIL_NEXT_VERIFIED")).thenReturn(VERIFIED_ZH_CN);
+				
+				BaseVo<EmailVo> result = accountService.queryEmailStatus(userId);
+				
+				assertThat(result.getData().getNextStepMessage()).isEqualTo(VERIFIED_ZH_CN);
+		}
+		
+		@Test
+		void updateEmail_shouldReturnResolvedPendingHint_whenZhHk() {
+				String userId = "uuid-123";
+				String email = "new@example.com";
+				User user = createUser(userId, "felix", "encoded");
+				user.setEmail(null);
+				EmailDto dto = new EmailDto(email);
+				
+				when(accountBaseService.selectByPK(userId)).thenReturn(user);
+				when(accountBaseService.countEmail(email)).thenReturn(0L);
+				when(accountBaseService.updateEmailByPK(userId, email, null)).thenReturn(true);
+				when(localeMessageResolver.resolve("EMAIL_NEXT_PENDING")).thenReturn(PENDING_ZH_HK);
+				
+				BaseVo<EmailVo> result = accountService.updateEmail(userId, dto);
+				
+				assertThat(result.getData().getNextStepMessage()).isEqualTo(PENDING_ZH_HK);
+		}
+		
+		@Test
+		void updateEmail_shouldReturnResolvedPendingHint_whenZhCn() {
+				String userId = "uuid-123";
+				String email = "new@example.com";
+				User user = createUser(userId, "felix", "encoded");
+				user.setEmail(null);
+				EmailDto dto = new EmailDto(email);
+				
+				when(accountBaseService.selectByPK(userId)).thenReturn(user);
+				when(accountBaseService.countEmail(email)).thenReturn(0L);
+				when(accountBaseService.updateEmailByPK(userId, email, null)).thenReturn(true);
+				when(localeMessageResolver.resolve("EMAIL_NEXT_PENDING")).thenReturn(PENDING_ZH_CN);
+				
+				BaseVo<EmailVo> result = accountService.updateEmail(userId, dto);
+				
+				assertThat(result.getData().getNextStepMessage()).isEqualTo(PENDING_ZH_CN);
 		}
 }

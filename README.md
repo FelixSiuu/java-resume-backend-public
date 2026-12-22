@@ -6,7 +6,7 @@
 Cookie）+ XSRF、Spring Mail（SMTP 郵箱驗證／忘記密碼／刪除帳號確認碼／公開留言通知站主）、Alibaba Cloud OSS（頭像／專案封面物件儲存，
 `alibabacloud-oss-v2`）、Tinify／TinyPNG API（專案封面超限壓縮，`com.tinify:tinify`）、Spring Boot Actuator（獨立管理埠）。
 
-版本：`3.0.0`
+版本：`3.1.0`
 
 ---
 
@@ -146,6 +146,7 @@ URL 仍依公網
 - **公開 API**：依當前語系回業務文案；缺譯文 fallback `en`。JSON 不多出語言欄。
 - **後台 API**：回全部語言欄（`*ZhHk`／`*ZhCn`）。
 - **錯誤／校驗訊息**：同一 Locale。
+- **帳戶郵箱狀態 `nextStepMessage`、驗證／重設／刪除帳號郵件**：同一 Locale。
 
 範例：`GET /api/v1/public/{username}/about?lang=zh-HK`
 
@@ -206,13 +207,13 @@ URL 仍依公網
 
 ## 郵箱綁定與驗證
 
-註冊與補綁會寫入 pending email 並寄驗證信。信內連結指向前端：
+註冊與補綁會寫入 pending email 並寄驗證信。信內連結指向前端，並帶寄出當下的語言前綴：
 
-`{APP_FRONTEND_BASE_URL}/verify-email?token={rawToken}`
+`{APP_FRONTEND_BASE_URL}/{lang}/verify-email?token={rawToken}`
 
-前端再呼叫驗證接口；token 綁定 `user_id`，且須與當前 `user.email` 一致。契約見 Swagger。
+`lang` 為 `en`、`zh-HK` 或 `zh-CN`。主旨與內文依同一請求語系。前端再呼叫驗證接口；token 綁定 `user_id`，且須與當前 `user.email` 一致。契約見 Swagger。
 
-`PUT /account/update-email` 摘要：同信已驗證 → 拒絕；同信未驗證 → 重寄；換信 → 覆蓋並寄新信。寄信前作廢同 purpose 舊 token。`email_token` 以 `purpose` 區分 `VERIFY`／`RESET`／`DELETE`（約 15 分鐘、單次使用）。郵箱狀態請另查帳戶接口，勿只依賴登入當下 VO。
+`PUT /account/update-email` 摘要：同信已驗證 → 拒絕；同信未驗證 → 重寄；換信 → 覆蓋並寄新信。寄信前作廢同 purpose 舊 token。`email_token` 以 `purpose` 區分 `VERIFY`／`RESET`／`DELETE`（約 15 分鐘、單次使用）。郵箱狀態 `nextStepMessage` 依請求語系回傳，請另查帳戶接口，勿只依賴登入當下 VO。
 
 ---
 
@@ -226,7 +227,7 @@ captcha → forgot-password → 郵件連結
 ```
 
 - 僅已驗證且未軟刪才實際寄信；成功訊息固定（避免探測帳號）。
-- 連結：`{APP_FRONTEND_BASE_URL}/reset-password?token=…`；開頁先校驗 token（不消耗），再重設。
+- 連結：`{APP_FRONTEND_BASE_URL}/{lang}/reset-password?token=…`；主旨與內文依寄出當下請求語系。開頁先校驗 token（不消耗），再重設。
 - 成功後撤銷該用戶全部 refresh 並清 Cookie。
 - 同一 email（小寫）**60 秒**冷卻；**429** `RATE_LIMITED`（`data.cd`）；captcha 錯不延長冷卻。
 
@@ -245,7 +246,7 @@ captcha → forgot-password → 郵件連結
 GET delete-token（寄短碼）→ DELETE /account（帶確認碼）
 ```
 
-- 郵件為手輸短碼（非連結）；約 15 分鐘、單次使用。
+- 郵件為手輸短碼（非連結）；主旨與內文依寄出當下請求語系；約 15 分鐘、單次使用。
 - 同一 `userId` **60 秒**冷卻；**429** 帶 `data.cd`。
 - 成功後清 resume Redis、撤銷全部 refresh、清 Cookie。
 
